@@ -7,13 +7,11 @@ public final class CheckOrderResponse {
 
     private final Decision decision;
 
-    public CheckOrderResponse(Decision decision)
-    {
+    public CheckOrderResponse(Decision decision) {
         this.decision = decision;
     }
 
-    public Decision getDecision()
-    {
+    public Decision getDecision() {
         return decision;
     }
 }
