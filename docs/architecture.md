@@ -1,0 +1,113 @@
+# Architecture document (stage III)
+
+Pre-Trade Compliance Checker. Compare with the stage I [design document](design-document.en.md).
+
+## 1. What the system does
+
+An investment firm asks, before sending an order to a broker, whether the order keeps the fund within the firm's limits. The answer is ALLOW, WARN or BLOCK. Several firms (tenants) use the same system and each sets its own limit.
+
+## 2. Structure
+
+```mermaid
+flowchart TB
+    users["Users: portfolio manager, compliance officer, auditor"]
+    subgraph app["Spring Boot API (stateless)"]
+        api["api<br/>controllers, AccessGuard"]
+        auth["auth<br/>Role, Action, AccessPolicy, key hashing"]
+        service["service<br/>OrderCheckService"]
+        config["config<br/>ComplianceEngineFactory"]
+        domain["domain<br/>ComplianceEngine, rules, Money, RuleSettings"]
+        persistence["persistence<br/>repositories, plain SQL"]
+        api --> auth
+        api --> service
+        api --> persistence
+        service --> config
+        service --> persistence
+        service --> domain
+        config --> domain
+    end
+    db[("PostgreSQL 17")]
+    users -->|"HTTP + JSON, X-API-Key"| api
+    persistence -->|"SQL filtered by tenant_id"| db
+```
+
+| Component | Responsibility | Code (`src/main/java/lt/vilniustech/psp/compliance_checker/`) |
+|---|---|---|
+| Controllers | HTTP shapes and status codes. No business rules | `api/OrderCheckController`, `api/SettingsController` |
+| Access guard | Who is calling (401) and may they do this (403), records refusals | `api/AccessGuard` |
+| Access policy | The one table of role against action | `auth/AccessPolicy` |
+| Order check service | One check from start to finish | `service/OrderCheckService` |
+| Engine factory | Builds the engine with one firm's limits | `config/ComplianceEngineFactory` |
+| Engine and rules | The compliance logic. No Spring, no SQL | `domain/` |
+| Repositories | SQL through `JdbcTemplate` | `persistence/` |
+| Database | All state, constraints, database roles | `src/main/resources/db/migration/`, `docker/db/init/` |
+
+## 3. One request from input to result
+
+`b-manager` sends `{"portfolio_id":"B2","instrument":"X-BOND","trade_type":"BUY","quantity":1000}` after firm B's officer set the limit to 9%.
+
+| Step | What happens | Where |
+|---|---|---|
+| 1 | The body is read and validated | `api/CheckOrderRequest` |
+| 2 | The key is hashed and looked up: user `b-manager`, firm B, role manager | `persistence/UserRepository.findByApiKey` |
+| 3 | A manager may check orders | `auth/AccessPolicy.isAllowed` |
+| 4 | Portfolio B2 is loaded with `tenant_id = 'firm-b'` | `persistence/PortfolioRepository.loadSnapshot` |
+| 5 | Pending orders and firm B's limits are loaded | `PendingOrderRepository`, `SettingsRepository.load` |
+| 6 | An engine is built with limit 900 and warning 800 basis points | `ComplianceEngineFactory.create` |
+| 7 | Data check, then issuer exposure EUR 8.5M + 1M = 9.50% | `domain/ComplianceEngine.check` |
+| 8 | 9.50% is above 9%: BLOCK. A blocked order is not stored | `IssuerConcentrationRule`, `OrderCheckService` |
+| 9 | Response `{"decision":"BLOCK"}` | `OrderCheckController` |
+
+The same order at firm A, with its 10% limit, gives WARN.
+
+## 4. Design choices
+
+| Choice | Problem it solves | Cost |
+|---|---|---|
+| Rules behind the `ComplianceRule` interface (Strategy, open/closed) | A rule can be added without editing the engine | One more type to follow |
+| The engine is built per request by a factory | Each firm has its own limits; the engine and rules did not change for that | Settings are read on every check |
+| One `AccessPolicy`, deny by default | Permissions can be read and tested in one place | A new endpoint needs a new action or an existing one |
+| Tenant only from the user behind the key | A client cannot choose another firm by editing the request | Every query must carry the tenant |
+| Money in integer cents, limits in basis points | Exactly 10.00% and 10.0001% are told apart | Conversions at the edges |
+| No state in the API process | Any request can be served by any instance | Database round trips on every request |
+
+**Statelessness:** the user, the portfolio, the pending orders and the settings are all read from PostgreSQL inside the request. Restarting the API loses nothing.
+
+**Configuration:** database address, users and passwords come from environment variables (`docker-compose.yml`, `application.properties`).
+
+## 5. Deployment
+
+`docker compose up --build` starts two containers: `db` (PostgreSQL 17) and `api` (the application, run as a non-root user). Flyway creates the schema when the API starts. The API connects as `psp_app`, which is not a superuser and does not own the tables.
+
+## 6. What changed since stage I, and why
+
+| Change | Reason | Consequence |
+|---|---|---|
+| A key per user instead of signed tokens | Simpler and fits the time | The key is long-lived: no expiry and no logout |
+| Plain SQL (`JdbcTemplate`) instead of JPA | Every query shows its tenant filter | More hand-written mapping |
+| No Spring Security; `AccessGuard` instead | A small guard that can be read in full | An endpoint that forgets the guard is open; `EndpointCoverageTest` and `RoleSecurityTest` are the safety net |
+| No row-level security | Time | One barrier between firms (the query filter) instead of two |
+| A firm's limit is a row that is changed, not an immutable rule-set version | Time | No history of who changed a limit or what it was before |
+| No decision log, hash chain, replay | Time | Decisions cannot be audited; SEC-3 is not met |
+| No restricted list, cash floor, override approval, batch check | Time | Two of the four rules exist |
+| No per-portfolio lock and no load tests | Scalability is the second attribute; time | See limitations |
+
+What the implementation confirmed: keeping the engine free of Spring and SQL paid off. Per-firm limits needed no change in the engine or the rules.
+
+## 7. Known limitations
+
+- Two identical orders sent at the same instant can both be accepted: reading pending orders and saving the new one is not one atomic step.
+- A compliance officer can change the limit alone, and the change is not logged.
+- The body is validated before the key is checked, so an invalid body gets 400 even without a key.
+- Pending orders never expire.
+- HTTP without TLS; demo keys and passwords are public on purpose.
+
+## 8. AI usage
+
+| Stage | Tool | Used for | Rejected or rewritten by me, and why | How it was checked |
+|---|---|---|---|---|
+| I | Claude | Idea and domain explanation (design document, section 6) | See section 6 of the design document | Public sources, recalculated examples |
+| II | Claude Code | Part of the domain code, the persistence, service and HTTP layers, tests | Replaced lambdas with loops, a record with a normal class and a ternary with `if`, so that I can explain the code | Tests, Checkstyle, SpotBugs, manual mutation checks, requests with curl |
+| III | Claude Code | **All stage III code and tests** (users, roles, access guard, per-firm limit, security tests) and drafts of this document, the README and the test results, at my request | Nothing rewritten at the time of writing | 75 tests, Checkstyle, SpotBugs, two deliberate security breaks that the tests caught, a run of the containers with real requests |
+
+The dated log is in [ai-usage-log.md](ai-usage-log.md). The system itself contains no AI.
