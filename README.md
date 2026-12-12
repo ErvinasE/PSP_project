@@ -6,6 +6,7 @@ Coursework for "Programų sistemų projektavimas", VILNIUS TECH.
 
 | Document | Content |
 |---|---|
+| [docs/III_stage_design_doc.md](docs/III_stage_design_doc.md) | What stage III adds, explained |
 | [docs/architecture.md](docs/architecture.md) | Architecture, one request end to end, changes since stage I, AI usage |
 | [docs/security-test-results.md](docs/security-test-results.md) | The quality attribute test, how to repeat it, results |
 | [docs/design-document.en.md](docs/design-document.en.md) | The stage I design (the full plan; not all of it is built) |
@@ -20,6 +21,10 @@ docker compose up --build
 
 `http://localhost:8080/actuator/health` then reports `"status":"UP"`. To go back to the seed data: `docker compose down -v`.
 
+## Web page
+
+`http://localhost:8080` shows a small page for trying the API: choose a demo user, check an order, read or change the limit. It only sends the requests listed under [API](#api); all rules are enforced by the server.
+
 ## Test
 
 Needs Docker and Java 21.
@@ -29,6 +34,12 @@ Needs Docker and Java 21.
 ```
 
 Runs the unit tests, the integration and security tests (against PostgreSQL started by Testcontainers), Checkstyle and SpotBugs.
+
+Only the security tests ([results](docs/security-test-results.md)):
+
+```
+./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"
+```
 
 ## API
 

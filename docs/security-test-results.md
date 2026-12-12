@@ -2,6 +2,16 @@
 
 Quality attribute: **security** (stage I, section 4.1): tenant isolation and separation of duties.
 
+## Goal
+
+| | Stage I goal | Stage III goal | Result |
+|---|---|---|---|
+| SEC-1 tenant isolation | All cross-firm requests rejected, no data returned; 5 portfolios, 1,000 stored decisions | All cross-firm requests rejected, no data returned; 3 portfolios, every existing endpoint | Met |
+| SEC-2 separation of duties | Forbidden rule-set, override, log and order actions rejected and recorded | Forbidden order and settings actions rejected and recorded | Met |
+| SEC-3 log integrity | 1,000 manipulations of the decision log all detected | Not in the goal | Not built |
+
+There is no decision log, so the system gives no protection against editing past decisions. The tests run against PostgreSQL in Testcontainers (stage I said Docker Compose), so that one command creates a fresh database each time.
+
 ## Conditions
 
 | Item | Value |
@@ -18,6 +28,12 @@ With Docker running:
 
 ```
 ./mvnw verify
+```
+
+Only the security tests:
+
+```
+./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"
 ```
 
 The tests are in `src/test/java/lt/vilniustech/psp/compliance_checker/security/`. Each run starts a fresh PostgreSQL.
@@ -50,7 +66,7 @@ Security was broken on purpose twice and the tests were run again:
 | `AccessPolicy` lets an auditor check orders | `RoleSecurityTest` and `AccessPolicyTest` failed |
 | The portfolio query no longer filters by tenant | `TenantIsolationSecurityTest` and 2 other test classes failed. The database foreign key also refused to save the cross-firm order |
 
-## Difference from the stage I plan
+## Details of the difference from stage I
 
 | Stage I | Now | Why |
 |---|---|---|
@@ -58,4 +74,4 @@ Security was broken on purpose twice and the tests were run again:
 | SEC-2 also covers override approval and reading the log | Covers order check and settings only | Those features do not exist |
 | SEC-3: detect tampering with the decision log | Not built, not tested | The decision log and hash chain were not built |
 
-So the goal is met for SEC-1 and for SEC-2 on the existing endpoints. It is **not** met for SEC-3.
+So the stage III goal is met. Measured against the stage I goal, SEC-3 is **not** met and SEC-1 and SEC-2 cover less.

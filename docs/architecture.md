@@ -25,11 +25,16 @@ flowchart TB
         service --> persistence
         service --> domain
         config --> domain
+        api --> domain
+        persistence --> domain
+        persistence --> auth
     end
     db[("PostgreSQL 17")]
     users -->|"HTTP + JSON, X-API-Key"| api
     persistence -->|"SQL filtered by tenant_id"| db
 ```
+
+A static page (`src/main/resources/static/index.html`), served by the same application, is a demo client. It calls the same endpoints with the chosen user's key and holds no rules.
 
 | Component | Responsibility | Code (`src/main/java/lt/vilniustech/psp/compliance_checker/`) |
 |---|---|---|
@@ -83,14 +88,17 @@ The same order at firm A, with its 10% limit, gives WARN.
 
 | Change | Reason | Consequence |
 |---|---|---|
-| A key per user instead of signed tokens | Simpler and fits the time | The key is long-lived: no expiry and no logout |
+| A key per user instead of signed tokens | Simpler | The key is long-lived: no expiry and no logout |
 | Plain SQL (`JdbcTemplate`) instead of JPA | Every query shows its tenant filter | More hand-written mapping |
 | No Spring Security; `AccessGuard` instead | A small guard that can be read in full | An endpoint that forgets the guard is open; `EndpointCoverageTest` and `RoleSecurityTest` are the safety net |
-| No row-level security | Time | One barrier between firms (the query filter) instead of two |
-| A firm's limit is a row that is changed, not an immutable rule-set version | Time | No history of who changed a limit or what it was before |
-| No decision log, hash chain, replay | Time | Decisions cannot be audited; SEC-3 is not met |
-| No restricted list, cash floor, override approval, batch check | Time | Two of the four rules exist |
-| No per-portfolio lock and no load tests | Scalability is the second attribute; time | See limitations |
+| No row-level security | Not part of this version | One barrier between firms (the query filter) instead of two |
+| A firm's limit is a row that is changed, not an immutable rule-set version | Not part of this version | No history of who changed a limit or what it was before |
+| No decision log, hash chain, replay | Not part of this version | Decisions cannot be audited; SEC-3 is not met |
+| No restricted list, cash floor, override approval, batch check | Not part of this version | Two of the four rules exist |
+| The response holds the decision only, not the reasons | The engine returns one decision | A user sees BLOCK but not which rule caused it |
+| Plain HTTP and no OpenAPI description | Local demo only | Keys travel unencrypted; the API is described only in the README |
+| Spring Boot 4.1 instead of 3 | The current version when the project started | None for the design |
+| No per-portfolio lock and no load tests | Scalability is the second attribute | See limitations |
 
 What the implementation confirmed: keeping the engine free of Spring and SQL paid off. Per-firm limits needed no change in the engine or the rules.
 

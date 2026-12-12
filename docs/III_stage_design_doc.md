@@ -1,0 +1,90 @@
+# Stage III design document
+
+Pre-Trade Compliance Checker. This document describes what stage III adds to the stage II prototype. The overall structure is in the [architecture document](architecture.md).
+
+## 1. What stage III adds
+
+| Addition | What it gives |
+|---|---|
+| A user per person, each with a role | The system knows who is calling, not only which firm |
+| Role checks | Each role can do only its own actions; refusals are recorded |
+| A limit per firm | Each firm sets its own issuer limit, which changes only its own results |
+| Security tests | Repeatable proof that the two rules above and firm isolation hold |
+
+The compliance logic is the same as in stage II: a data check, the issuer concentration rule, and pending orders counted toward the limit.
+
+## 2. Users and roles
+
+Every user belongs to one firm (tenant) and has one role. A request carries the user's API key in the `X-API-Key` header. The database stores only the SHA-256 hash of the key.
+
+| Action | Portfolio manager | Compliance officer | Auditor |
+|---|---|---|---|
+| Check an order | yes | no | no |
+| Read the firm's limit | yes | yes | yes |
+| Change the firm's limit | no | yes | no |
+
+The table is in one class, `auth/AccessPolicy`. Anything not listed is refused (deny by default). The officer and the manager are separate, so the person placing orders cannot raise the limit that stops them.
+
+## 3. How a request is checked
+
+`api/AccessGuard` is called by every endpoint.
+
+1. The key is hashed and looked up. No user: **401**.
+2. The role is compared with the action. Not allowed: the attempt is saved in `access_denials` and the answer is **403**.
+3. The firm is taken from the user, never from the request. Every query filters by it, so another firm's portfolio is **404**, the same as one that does not exist.
+
+## 4. The limit per firm
+
+The table `firm_settings` holds one row per firm: the limit and the warning level, in basis points (1000 = 10%). Both firms start at 10% and 9%.
+
+| Endpoint | Body |
+|---|---|
+| `GET /settings/issuer-limit` | none |
+| `PUT /settings/issuer-limit` | `{"limit_bp":900,"warning_bp":800}` |
+
+Neither takes a firm identifier: a user can only reach their own firm's row. Bad values are refused in three places: request validation, the `RuleSettings` class, and a database `CHECK`.
+
+The settings are read on every order check. `config/ComplianceEngineFactory` then builds the engine with that firm's numbers:
+
+```java
+ComplianceRule issuerRule =
+    new IssuerConcentrationRule(settings.issuerLimit(), settings.issuerWarning());
+return new ComplianceEngine(new DataCompletenessCheck(), List.of(issuerRule), new DecisionCombiner());
+```
+
+The engine and the rule did not change for this, because the rule already received its numbers through its constructor (dependency injection) and the engine depends on the `ComplianceRule` interface (Strategy, open/closed principle).
+
+## 5. Example
+
+Both portfolios are worth EUR 100,000,000 with 8.50% in issuer X. Firm B's officer lowers firm B's limit to 9% (warning 8%). Then each firm's manager buys EUR 1,000,000 of X-BOND:
+
+| Firm | Exposure after the order | Limit | Answer |
+|---|---|---|---|
+| A (`P1`) | 9.50% | 10% | WARN |
+| B (`B2`) | 9.50% | 9% | BLOCK |
+
+## 6. Stateless API and deployment
+
+The user, the portfolio, the pending orders and the settings are read from PostgreSQL inside each request. Nothing is kept in the application's memory between requests.
+
+`docker compose up --build` starts the database and the API. Addresses, users and passwords come from environment variables. The application's database role is not a superuser, does not own the tables, and cannot change or delete the refusal records.
+
+## 7. Security: goal and proof
+
+| Test | What is tried | Success |
+|---|---|---|
+| Firm isolation (SEC-1) | Another firm's portfolio; another `tenant_id` in the body or address | Refused, or only the caller's firm is touched |
+| Roles (SEC-2) | Every endpoint, by every role of both firms (18 attempts) | 10 allowed, 8 refused with 403 and recorded |
+| Authentication | No key, or a wrong key, on each endpoint | 401 |
+| Coverage | The list of endpoints Spring knows | Every one is in the security tests |
+
+Run them with `./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"`. Results and the comparison with the stage I goal are in [security test results](security-test-results.md).
+
+## 8. What this version does not include
+
+- Decision log, verification and replay (stage I scenario SEC-3). Past decisions are not stored, so changes to them cannot be detected.
+- Override approval, rule-set versions, restricted list, cash floor, batch check.
+- Row-level security: the tenant filter in the queries is the barrier between firms.
+- Two identical orders sent at the same instant can both be accepted.
+- A change of the limit is not recorded.
+- No TLS; keys do not expire.

@@ -6,7 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 /**
- * Turns an API key into the SHA-256 text that is stored in firms.api_key_hash.
+ * Turns an API key into the SHA-256 text that is stored in users.api_key_hash.
  * The database never sees the plain key, and the hash cannot be turned back into the key.
  */
 public final class ApiKeyHasher {
