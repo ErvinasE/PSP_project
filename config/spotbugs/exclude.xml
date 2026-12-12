@@ -21,7 +21,17 @@
     </Match>
     <!-- Same false positive as above: the injected, shared JdbcTemplate. -->
     <Match>
-        <Class name="lt.vilniustech.psp.compliance_checker.persistence.FirmRepository"/>
+        <Class name="lt.vilniustech.psp.compliance_checker.persistence.UserRepository"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Same false positive as above: the injected, shared JdbcTemplate. -->
+    <Match>
+        <Class name="lt.vilniustech.psp.compliance_checker.persistence.AccessDenialRepository"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Same false positive as above: the injected, shared JdbcTemplate. -->
+    <Match>
+        <Class name="lt.vilniustech.psp.compliance_checker.persistence.SettingsRepository"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
 </FindBugsFilter>

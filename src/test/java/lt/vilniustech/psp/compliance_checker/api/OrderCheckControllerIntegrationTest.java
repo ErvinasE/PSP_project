@@ -65,11 +65,11 @@ class OrderCheckControllerIntegrationTest {
     {
         // The same request twice. P1 belongs to firm-a, so only firm-a's key may use it.
         ResultActions responseOfFirmA = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "demo-key-firm-a")
+            .header("X-API-Key", "demo-key-a-manager")
             .contentType(MediaType.APPLICATION_JSON)
             .content(ORDER_BODY));
         ResultActions responseOfFirmB = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "demo-key-firm-b")
+            .header("X-API-Key", "demo-key-b-manager")
             .contentType(MediaType.APPLICATION_JSON)
             .content(ORDER_BODY));
 
@@ -84,11 +84,11 @@ class OrderCheckControllerIntegrationTest {
         // First: 8.5M + 1M = 9.50% -> WARN, saved as pending.
         // Second: 8.5M + 1M (pending) + 1M = 10.50% -> BLOCK.
         ResultActions firstResponse = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "demo-key-firm-a")
+            .header("X-API-Key", "demo-key-a-manager")
             .contentType(MediaType.APPLICATION_JSON)
             .content(SCENARIO_4_ORDER_BODY));
         ResultActions secondResponse = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "demo-key-firm-a")
+            .header("X-API-Key", "demo-key-a-manager")
             .contentType(MediaType.APPLICATION_JSON)
             .content(SCENARIO_4_ORDER_BODY));
 
