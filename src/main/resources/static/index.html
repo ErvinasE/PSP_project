@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pre-Trade Compliance Checker</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 800px; margin: 20px auto; padding: 0 12px; }
+  section { border: 1px solid #ccc; border-radius: 6px; padding: 12px; margin-bottom: 12px; }
+  h2 { font-size: 1.05rem; margin-top: 0; }
+  label { display: inline-block; margin: 0 12px 8px 0; }
+  input[type=number] { width: 110px; }
+  .result { font-size: 1.3rem; font-weight: bold; min-height: 1.6rem; margin-top: 8px; }
+  .good { color: #1a7f37; }
+  .warn { color: #9a6700; }
+  .bad  { color: #cf222e; }
+  #log div { border-top: 1px solid #ddd; padding: 6px 0; font-family: monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<h1>Pre-Trade Compliance Checker</h1>
+
+<section>
+  <label>Acting as (which API key is sent)
+    <select id="key">
+      <option value="demo-key-a-manager">Firm A - portfolio manager</option>
+      <option value="demo-key-a-officer">Firm A - compliance officer</option>
+      <option value="demo-key-a-auditor">Firm A - auditor</option>
+      <option value="demo-key-b-manager">Firm B - portfolio manager</option>
+      <option value="demo-key-b-officer">Firm B - compliance officer</option>
+      <option value="demo-key-b-auditor">Firm B - auditor</option>
+      <option value="wrong">Unknown key</option>
+      <option value="">No key</option>
+    </select>
+  </label>
+</section>
+
+<section>
+  <h2>Check an order</h2>
+  <label>Portfolio
+    <select id="portfolio">
+      <option>P1</option>
+      <option>B1</option>
+      <option>B2</option>
+    </select>
+  </label>
+  <label>Instrument
+    <select id="instrument">
+      <option value="X-BOND">X-BOND (issuer X)</option>
+      <option value="X-EQ">X-EQ (issuer X)</option>
+      <option value="O-EQ">O-EQ (issuer O)</option>
+      <option value="Y-EQ">Y-EQ (issuer Y, Firm A only)</option>
+      <option value="R-EQ">R-EQ (issuer R, Firm A only)</option>
+      <option value="U-EQ">U-EQ (no price, Firm A only)</option>
+      <option value="ZZ-EQ">ZZ-EQ (unknown instrument)</option>
+    </select>
+  </label>
+  <label>Type
+    <select id="tradeType">
+      <option>BUY</option>
+      <option>SELL</option>
+    </select>
+  </label>
+  <label>Quantity <input id="quantity" type="number" value="1000"></label>
+  <button onclick="checkOrder()">Check order</button>
+  <div id="orderResult" class="result"></div>
+</section>
+
+<section>
+  <h2>Issuer limit of your firm (basis points, 900 = 9%)</h2>
+  <label>Limit <input id="limit" type="number" value="900"></label>
+  <label>Warning <input id="warning" type="number" value="800"></label>
+  <button onclick="readLimit()">Read</button>
+  <button onclick="changeLimit()">Change</button>
+  <div id="limitResult" class="result"></div>
+</section>
+
+<section>
+  <h2>Requests sent (newest first)</h2>
+  <div id="log"></div>
+</section>
+
+<script>
+  // This page has no rules of its own. It sends the same HTTP requests as curl,
+  // and the server decides who may do what.
+
+  function value(id) {
+    return document.getElementById(id).value;
+  }
+
+  function show(id, text, colour) {
+    const element = document.getElementById(id);
+    element.textContent = text;
+    element.className = "result " + colour;
+  }
+
+  function errorText(status) {
+    if (status === 400) return "400 - invalid request";
+    if (status === 401) return "401 - missing or unknown key";
+    if (status === 403) return "403 - this role may not do that";
+    if (status === 404) return "404 - your firm has no such portfolio";
+    return "Error " + status;
+  }
+
+  // textContent (not innerHTML) so that typed text is never run as HTML.
+  function addToLog(method, path, body, status, answer) {
+    const entry = document.createElement("div");
+    const user = document.getElementById("key").selectedOptions[0].text;
+    let text = user + "\n" + method + " " + path;
+    if (body !== null) {
+      text = text + " " + body;
+    }
+    entry.textContent = text + "\n-> " + status + " " + answer;
+    document.getElementById("log").prepend(entry);
+  }
+
+  async function send(method, path, body) {
+    const headers = { "Content-Type": "application/json" };
+    if (value("key") !== "") {
+      headers["X-API-Key"] = value("key");
+    }
+    const options = { method: method, headers: headers };
+    if (body !== null) {
+      options.body = body;
+    }
+    const response = await fetch(path, options);
+    const answer = await response.text();
+    addToLog(method, path, body, response.status, answer);
+    return { status: response.status, answer: answer };
+  }
+
+  async function checkOrder() {
+    const body = JSON.stringify({
+      portfolio_id: value("portfolio"),
+      instrument: value("instrument"),
+      trade_type: value("tradeType"),
+      quantity: Number(value("quantity"))
+    });
+    const result = await send("POST", "/orders/check", body);
+    if (result.status !== 200) {
+      show("orderResult", errorText(result.status), "bad");
+      return;
+    }
+    const decision = JSON.parse(result.answer).decision;
+    let colour = "good";
+    if (decision === "WARN") colour = "warn";
+    if (decision === "BLOCK") colour = "bad";
+    show("orderResult", decision, colour);
+  }
+
+  function showLimit(result, word) {
+    if (result.status !== 200) {
+      show("limitResult", errorText(result.status), "bad");
+      return;
+    }
+    const settings = JSON.parse(result.answer);
+    show("limitResult",
+      word + ": limit " + settings.limit_bp / 100 + "%, warning " + settings.warning_bp / 100 + "%",
+      "good");
+  }
+
+  async function readLimit() {
+    showLimit(await send("GET", "/settings/issuer-limit", null), "Current");
+  }
+
+  async function changeLimit() {
+    const body = JSON.stringify({
+      limit_bp: Number(value("limit")),
+      warning_bp: Number(value("warning"))
+    });
+    showLimit(await send("PUT", "/settings/issuer-limit", body), "Changed");
+  }
+</script>
+
+</body>
+</html>
