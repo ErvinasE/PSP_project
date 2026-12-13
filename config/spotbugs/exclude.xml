@@ -34,4 +34,9 @@
         <Class name="lt.vilniustech.psp.compliance_checker.persistence.SettingsRepository"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+    <!-- Same false positive as above: the injected, shared JdbcTemplate. -->
+    <Match>
+        <Class name="lt.vilniustech.psp.compliance_checker.persistence.DecisionRepository"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
 </FindBugsFilter>

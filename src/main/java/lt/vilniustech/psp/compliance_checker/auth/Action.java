@@ -4,5 +4,6 @@ package lt.vilniustech.psp.compliance_checker.auth;
 public enum Action {
     CHECK_ORDER,
     READ_SETTINGS,
-    CHANGE_SETTINGS
+    CHANGE_SETTINGS,
+    READ_DECISION_LOG
 }

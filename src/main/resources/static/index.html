@@ -10,6 +10,8 @@
   label { display: inline-block; margin: 0 12px 8px 0; }
   input[type=number] { width: 110px; }
   .result { font-size: 1.3rem; font-weight: bold; min-height: 1.6rem; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th, td { border-top: 1px solid #ddd; padding: 4px 8px; text-align: left; }
   .good { color: #1a7f37; }
   .warn { color: #9a6700; }
   .bad  { color: #cf222e; }
@@ -76,6 +78,20 @@
 </section>
 
 <section>
+  <h2>Decision log (auditor only)</h2>
+  <button onclick="listDecisions()">Show all</button>
+  <label>Number <input id="decisionId" type="number" value="1" min="1"></label>
+  <button onclick="openDecision()">Open one</button>
+  <div id="decisionMessage" class="result"></div>
+  <table id="decisionTable" hidden>
+    <thead>
+      <tr><th>No.</th><th>Time</th><th>User</th><th>Portfolio</th><th>Order</th><th>Decision</th></tr>
+    </thead>
+    <tbody id="decisionRows"></tbody>
+  </table>
+</section>
+
+<section>
   <h2>Requests sent (newest first)</h2>
   <div id="log"></div>
 </section>
@@ -98,7 +114,7 @@
     if (status === 400) return "400 - invalid request";
     if (status === 401) return "401 - missing or unknown key";
     if (status === 403) return "403 - this role may not do that";
-    if (status === 404) return "404 - your firm has no such portfolio";
+    if (status === 404) return "404 - your firm has nothing with that name or number";
     return "Error " + status;
   }
 
@@ -170,6 +186,59 @@
     });
     showLimit(await send("PUT", "/settings/issuer-limit", body), "Changed");
   }
+
+  // One table row per log record; textContent, so stored text is never run as HTML
+  function showDecisions(records) {
+    const rows = document.getElementById("decisionRows");
+    rows.replaceChildren();
+    for (const record of records) {
+      const cells = [
+        record.decision_id,
+        new Date(record.created_at).toLocaleString(),
+        record.submitted_by,
+        record.portfolio_id,
+        record.trade_type + " " + record.quantity + " " + record.instrument,
+        record.decision
+      ];
+      const row = document.createElement("tr");
+      for (const cell of cells) {
+        const element = document.createElement("td");
+        element.textContent = cell;
+        row.appendChild(element);
+      }
+      rows.appendChild(row);
+    }
+    document.getElementById("decisionTable").hidden = records.length === 0;
+  }
+
+  function showLogAnswer(result) {
+    if (result.status !== 200) {
+      showDecisions([]);
+      show("decisionMessage", errorText(result.status), "bad");
+      return;
+    }
+    let records = JSON.parse(result.answer);
+    // "Open one" answers with a single record, "Show all" with a list
+    if (!Array.isArray(records)) {
+      records = [records];
+    }
+    showDecisions(records);
+    show("decisionMessage", records.length + " record(s)", "good");
+  }
+
+  async function listDecisions() {
+    showLogAnswer(await send("GET", "/decisions", null));
+  }
+
+  async function openDecision() {
+    showLogAnswer(await send("GET", "/decisions/" + encodeURIComponent(value("decisionId")), null));
+  }
+
+  // Another user must not keep seeing the previous user's records
+  document.getElementById("key").addEventListener("change", function () {
+    showDecisions([]);
+    show("decisionMessage", "", "good");
+  });
 </script>
 
 </body>

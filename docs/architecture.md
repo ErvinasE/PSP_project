@@ -44,6 +44,7 @@ A static page (`src/main/resources/static/index.html`), served by the same appli
 | Order check service | One check from start to finish | `service/OrderCheckService` |
 | Engine factory | Builds the engine with one firm's limits | `config/ComplianceEngineFactory` |
 | Engine and rules | The compliance logic. No Spring, no SQL | `domain/` |
+| Decision log | Saved by the order check; read by the auditor | `api/DecisionController`, `persistence/DecisionRepository` |
 | Repositories | SQL through `JdbcTemplate` | `persistence/` |
 | Database | All state, constraints, database roles | `src/main/resources/db/migration/`, `docker/db/init/` |
 
@@ -93,7 +94,7 @@ The same order at firm A, with its 10% limit, gives WARN.
 | No Spring Security; `AccessGuard` instead | A small guard that can be read in full | An endpoint that forgets the guard is open; `EndpointCoverageTest` and `RoleSecurityTest` are the safety net |
 | No row-level security | Not part of this version | One barrier between firms (the query filter) instead of two |
 | A firm's limit is a row that is changed, not an immutable rule-set version | Not part of this version | No history of who changed a limit or what it was before |
-| No decision log, hash chain, replay | Not part of this version | Decisions cannot be audited; SEC-3 is not met |
+| A plain decision log: no hash chain, no replay | Not part of this version | Decisions can be read, but tampering is not detected; SEC-3 is not met |
 | No restricted list, cash floor, override approval, batch check | Not part of this version | Two of the four rules exist |
 | The response holds the decision only, not the reasons | The engine returns one decision | A user sees BLOCK but not which rule caused it |
 | Plain HTTP and no OpenAPI description | Local demo only | Keys travel unencrypted; the API is described only in the README |

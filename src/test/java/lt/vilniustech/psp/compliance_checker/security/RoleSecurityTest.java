@@ -63,10 +63,10 @@ class RoleSecurityTest {
             }
         }
 
-        // 3 endpoints x 2 firms x 3 roles = 18 attempts
-        assertThat(allowed).isEqualTo(10);
-        assertThat(rejected).isEqualTo(8);
-        assertThat(recordedDenials()).isEqualTo(8);
+        // 5 endpoints x 2 firms x 3 roles = 30 attempts
+        assertThat(allowed).isEqualTo(14);
+        assertThat(rejected).isEqualTo(16);
+        assertThat(recordedDenials()).isEqualTo(16);
     }
 
     @Test
@@ -96,7 +96,7 @@ class RoleSecurityTest {
     {
         String portfolioId = "a".equals(firm) ? "P1" : "B1";
         String key = "demo-key-" + firm + "-" + keySuffix(role);
-        return mockMvc.perform(endpoint.validRequest(portfolioId).header("X-API-Key", key))
+        return mockMvc.perform(endpoint.validRequest(portfolioId, loggedDecision(firm)).header("X-API-Key", key))
             .andReturn().getResponse().getStatus();
     }
 
@@ -111,6 +111,13 @@ class RoleSecurityTest {
             return "officer";
         }
         return "auditor";
+    }
+
+    // The first logged decision of a firm (the order checks come first in the list of endpoints)
+    private long loggedDecision(String firm)
+    {
+        return jdbc.queryForObject(
+            "SELECT coalesce(min(decision_id), 0) FROM decisions WHERE tenant_id = ?", Long.class, "firm-" + firm);
     }
 
     private int recordedDenials()

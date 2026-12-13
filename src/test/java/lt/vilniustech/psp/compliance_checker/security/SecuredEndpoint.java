@@ -32,13 +32,20 @@ final class SecuredEndpoint {
         return List.of(
             new SecuredEndpoint(HttpMethod.POST, "/orders/check", List.of(Role.PORTFOLIO_MANAGER)),
             new SecuredEndpoint(HttpMethod.GET, "/settings/issuer-limit", everyRole),
-            new SecuredEndpoint(HttpMethod.PUT, "/settings/issuer-limit", List.of(Role.COMPLIANCE_OFFICER)));
+            new SecuredEndpoint(HttpMethod.PUT, "/settings/issuer-limit", List.of(Role.COMPLIANCE_OFFICER)),
+            new SecuredEndpoint(HttpMethod.GET, "/decisions", List.of(Role.AUDITOR)),
+            new SecuredEndpoint(HttpMethod.GET, "/decisions/{id}", List.of(Role.AUDITOR)));
     }
 
     /** A valid request for this endpoint, so that only the key decides the answer. */
     MockHttpServletRequestBuilder validRequest(String portfolioId)
     {
-        MockHttpServletRequestBuilder builder = request(method, path);
+        return validRequest(portfolioId, 1);
+    }
+
+    MockHttpServletRequestBuilder validRequest(String portfolioId, long decisionId)
+    {
+        MockHttpServletRequestBuilder builder = request(method, path, decisionId);
         if (method == HttpMethod.POST)
         {
             builder.contentType(MediaType.APPLICATION_JSON).content(

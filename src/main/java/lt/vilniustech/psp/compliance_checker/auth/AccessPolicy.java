@@ -19,7 +19,7 @@ public final class AccessPolicy {
             case COMPLIANCE_OFFICER:
                 return action == Action.CHANGE_SETTINGS || action == Action.READ_SETTINGS;
             case AUDITOR:
-                return action == Action.READ_SETTINGS;
+                return action == Action.READ_SETTINGS || action == Action.READ_DECISION_LOG;
             default:
                 return false;
         }

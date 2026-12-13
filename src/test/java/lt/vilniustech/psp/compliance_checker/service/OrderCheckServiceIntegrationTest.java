@@ -3,6 +3,8 @@ package lt.vilniustech.psp.compliance_checker.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Optional;
+import lt.vilniustech.psp.compliance_checker.auth.Role;
+import lt.vilniustech.psp.compliance_checker.auth.User;
 import lt.vilniustech.psp.compliance_checker.TestcontainersConfiguration;
 import lt.vilniustech.psp.compliance_checker.domain.Decision;
 import lt.vilniustech.psp.compliance_checker.domain.Order;
@@ -37,8 +39,8 @@ class OrderCheckServiceIntegrationTest {
         Order orderA = new Order("X-EQ", TradeType.BUY, 10_000L);
         Order orderB = new Order("X-EQ", TradeType.BUY, 10_000L);
 
-        Optional<Decision> decisionA = service.check("firm-a", "P1", orderA);
-        Optional<Decision> decisionB = service.check("firm-a", "P1", orderB);
+        Optional<Decision> decisionA = service.check(manager("firm-a"), "P1", orderA);
+        Optional<Decision> decisionB = service.check(manager("firm-a"), "P1", orderB);
 
         assertThat(decisionA).contains(Decision.WARN);
         assertThat(decisionB).contains(Decision.BLOCK);
@@ -50,7 +52,7 @@ class OrderCheckServiceIntegrationTest {
         // P1 belongs to firm-a. For firm-b it must look exactly like a portfolio that does not exist.
         Order order = new Order("X-EQ", TradeType.BUY, 100L);
 
-        Optional<Decision> decision = service.check("firm-b", "P1", order);
+        Optional<Decision> decision = service.check(manager("firm-b"), "P1", order);
 
         assertThat(decision).isEmpty();
     }
@@ -62,9 +64,15 @@ class OrderCheckServiceIntegrationTest {
         // so it must not take room under the limit for later orders.
         Order order = new Order("X-EQ", TradeType.BUY, 15_001L);
 
-        Optional<Decision> decision = service.check("firm-a", "P1", order);
+        Optional<Decision> decision = service.check(manager("firm-a"), "P1", order);
 
         assertThat(decision).contains(Decision.BLOCK);
         assertThat(pendingOrders.loadPendingOrders("firm-a", "P1")).isEmpty();
+    }
+
+    private static User manager(String tenantId)
+    {
+        String userId = tenantId.substring(tenantId.length() - 1) + "-manager";
+        return new User(tenantId, userId, Role.PORTFOLIO_MANAGER);
     }
 }

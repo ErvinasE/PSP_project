@@ -38,7 +38,7 @@ public class OrderCheckController {
         User user = guard.require(http.getHeader("X-API-Key"), Action.CHECK_ORDER);
 
         // Empty = this tenant has no such portfolio (also another tenant's portfolio).
-        Optional<Decision> decision = service.check(user.tenantId(), request.portfolioId(), request.toOrder());
+        Optional<Decision> decision = service.check(user, request.portfolioId(), request.toOrder());
         if (decision.isEmpty())
         {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();

@@ -10,7 +10,7 @@ Quality attribute: **security** (stage I, section 4.1): tenant isolation and sep
 | SEC-2 separation of duties | Forbidden rule-set, override, log and order actions rejected and recorded | Forbidden order and settings actions rejected and recorded | Met |
 | SEC-3 log integrity | 1,000 manipulations of the decision log all detected | Not in the goal | Not built |
 
-There is no decision log, so the system gives no protection against editing past decisions. The tests run against PostgreSQL in Testcontainers (stage I said Docker Compose), so that one command creates a fresh database each time.
+The decision log is plain: the application cannot change it, but there is no verification, so an edit made directly in the database is not detected. The tests run against PostgreSQL in Testcontainers (stage I said Docker Compose), so that one command creates a fresh database each time.
 
 ## Conditions
 
@@ -20,7 +20,7 @@ There is no decision log, so the system gives no protection against editing past
 | Hardware | AMD Ryzen 5 2600X (6 cores), 32 GB RAM |
 | Software | Windows 10, Docker 29.9.3, Java 21 (Temurin), PostgreSQL 17 |
 | Data | 2 firms, 1 user per role in each (6 users), 3 portfolios (P1, B1, B2) |
-| Endpoints | `POST /orders/check`, `GET /settings/issuer-limit`, `PUT /settings/issuer-limit` |
+| Endpoints | `POST /orders/check`, `GET /settings/issuer-limit`, `PUT /settings/issuer-limit`, `GET /decisions`, `GET /decisions/{id}` |
 
 ## How to repeat
 
@@ -49,13 +49,14 @@ The tests are in `src/test/java/lt/vilniustech/psp/compliance_checker/security/`
 |---|---|---|---|---|---|
 | SEC-1 `TenantIsolationSecurityTest` | A portfolio of the other firm | 3 | 404, empty body | 3 of 3 | Yes |
 | SEC-1 | Another `tenant_id` in the body or the address | 2 | only the caller's firm is touched | 2 of 2 | Yes |
-| SEC-2 `RoleSecurityTest` | Forbidden role on an endpoint | 8 | 403 | 8 of 8 | Yes |
-| SEC-2 | The same 8 refusals are stored in `access_denials` | 8 | 8 rows | 8 rows | Yes |
-| SEC-2 | Allowed role on an endpoint | 10 | 200 | 10 of 10 | Yes |
-| Authentication | No key, or a wrong key, on each endpoint | 6 | 401 | 6 of 6 | Yes |
-| Coverage `EndpointCoverageTest` | Every endpoint Spring knows is in the security tests | 3 endpoints | equal lists | equal | Yes |
+| SEC-1 `DecisionLogIntegrationTest` | Another firm's decision record and list | 2 | 404, empty list | 2 of 2 | Yes |
+| SEC-2 `RoleSecurityTest` | Forbidden role on an endpoint | 16 | 403 | 16 of 16 | Yes |
+| SEC-2 | The same 16 refusals are stored in `access_denials` | 16 | 16 rows | 16 rows | Yes |
+| SEC-2 | Allowed role on an endpoint | 14 | 200 | 14 of 14 | Yes |
+| Authentication | No key, or a wrong key, on each endpoint | 10 | 401 | 10 of 10 | Yes |
+| Coverage `EndpointCoverageTest` | Every endpoint Spring knows is in the security tests | 5 endpoints | equal lists | equal | Yes |
 
-The whole build: 75 tests, 0 failures, 0 Checkstyle violations, 0 SpotBugs warnings.
+The whole build: 78 tests, 0 failures, 0 Checkstyle violations, 0 SpotBugs warnings.
 
 ## Do the tests catch a broken system?
 
