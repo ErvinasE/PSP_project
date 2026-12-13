@@ -30,6 +30,7 @@ final class SecuredEndpoint {
     {
         List<Role> everyRole = List.of(Role.PORTFOLIO_MANAGER, Role.COMPLIANCE_OFFICER, Role.AUDITOR);
         return List.of(
+            new SecuredEndpoint(HttpMethod.GET, "/me", everyRole),
             new SecuredEndpoint(HttpMethod.POST, "/orders/check", List.of(Role.PORTFOLIO_MANAGER)),
             new SecuredEndpoint(HttpMethod.GET, "/settings/issuer-limit", everyRole),
             new SecuredEndpoint(HttpMethod.PUT, "/settings/issuer-limit", List.of(Role.COMPLIANCE_OFFICER)),
@@ -37,7 +38,19 @@ final class SecuredEndpoint {
             new SecuredEndpoint(HttpMethod.GET, "/decisions/{id}", List.of(Role.AUDITOR)));
     }
 
-    /** A valid request for this endpoint, so that only the key decides the answer. */
+    static SecuredEndpoint orderCheck()
+    {
+        for (SecuredEndpoint endpoint : all())
+        {
+            if ("/orders/check".equals(endpoint.path))
+            {
+                return endpoint;
+            }
+        }
+        throw new IllegalStateException("The order check endpoint is not listed");
+    }
+
+    /** A valid request for this endpoint, so that only the login decides the answer. */
     MockHttpServletRequestBuilder validRequest(String portfolioId)
     {
         return validRequest(portfolioId, 1);

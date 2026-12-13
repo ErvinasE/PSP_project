@@ -15,11 +15,11 @@ public final class AccessPolicy {
         switch (role)
         {
             case PORTFOLIO_MANAGER:
-                return action == Action.CHECK_ORDER || action == Action.READ_SETTINGS;
+                return action == Action.READ_PROFILE || action == Action.CHECK_ORDER || action == Action.READ_SETTINGS;
             case COMPLIANCE_OFFICER:
-                return action == Action.CHANGE_SETTINGS || action == Action.READ_SETTINGS;
+                return action == Action.READ_PROFILE || action == Action.CHANGE_SETTINGS || action == Action.READ_SETTINGS;
             case AUDITOR:
-                return action == Action.READ_SETTINGS || action == Action.READ_DECISION_LOG;
+                return action == Action.READ_PROFILE || action == Action.READ_SETTINGS || action == Action.READ_DECISION_LOG;
             default:
                 return false;
         }

@@ -34,8 +34,8 @@ public class OrderCheckController {
         @Valid @RequestBody CheckOrderRequest request,
         HttpServletRequest http)
     {
-        // The tenant comes only from the user behind the API key, never from the body.
-        User user = guard.require(http.getHeader("X-API-Key"), Action.CHECK_ORDER);
+        // The tenant comes only from the user who signed in, never from the body.
+        User user = guard.require(http.getHeader("Authorization"), Action.CHECK_ORDER);
 
         // Empty = this tenant has no such portfolio (also another tenant's portfolio).
         Optional<Decision> decision = service.check(user, request.portfolioId(), request.toOrder());

@@ -25,5 +25,4 @@ public class PostTradeState {
     {
         return tradeType;
     }
-
 }

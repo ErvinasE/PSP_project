@@ -4,6 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static lt.vilniustech.psp.compliance_checker.TestLogins.basic;
+
 import lt.vilniustech.psp.compliance_checker.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class OrderCheckControllerIntegrationTest {
 
-    // A valid order for firm-a's portfolio P1: only the API key differs between the tests below
+    // A valid order for firm-a's portfolio P1: only the login differs between the tests below
     private static final String ORDER_BODY = """
         {"portfolio_id": "P1", "instrument": "X-EQ", "trade_type": "BUY", "quantity": 100}
         """;
@@ -40,10 +42,10 @@ class OrderCheckControllerIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
-    void wrongApiKeyIsUnauthorized() throws Exception
+    void unknownUserIsUnauthorized() throws Exception
     {
         ResultActions response = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "not-a-real-key")
+            .header("Authorization", basic("nobody"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(ORDER_BODY));
 
@@ -51,7 +53,7 @@ class OrderCheckControllerIntegrationTest {
     }
 
     @Test
-    void missingApiKeyIsUnauthorized() throws Exception
+    void missingLoginIsUnauthorized() throws Exception
     {
         ResultActions response = mockMvc.perform(post("/orders/check")
             .contentType(MediaType.APPLICATION_JSON)
@@ -63,13 +65,13 @@ class OrderCheckControllerIntegrationTest {
     @Test
     void firmBCannotCheckAnOrderOnFirmAsPortfolio() throws Exception
     {
-        // The same request twice. P1 belongs to firm-a, so only firm-a's key may use it.
+        // The same request twice. P1 belongs to firm-a, so only firm-a's users may use it.
         ResultActions responseOfFirmA = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "demo-key-a-manager")
+            .header("Authorization", basic("a-manager"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(ORDER_BODY));
         ResultActions responseOfFirmB = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "demo-key-b-manager")
+            .header("Authorization", basic("b-manager"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(ORDER_BODY));
 
@@ -84,11 +86,11 @@ class OrderCheckControllerIntegrationTest {
         // First: 8.5M + 1M = 9.50% -> WARN, saved as pending.
         // Second: 8.5M + 1M (pending) + 1M = 10.50% -> BLOCK.
         ResultActions firstResponse = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "demo-key-a-manager")
+            .header("Authorization", basic("a-manager"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(SCENARIO_4_ORDER_BODY));
         ResultActions secondResponse = mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", "demo-key-a-manager")
+            .header("Authorization", basic("a-manager"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(SCENARIO_4_ORDER_BODY));
 

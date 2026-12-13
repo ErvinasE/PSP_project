@@ -16,11 +16,11 @@ The decision log is plain: the application cannot change it, but there is no ver
 
 | Item | Value |
 |---|---|
-| Date | 2026-12-12 |
+| Date | 2026-12-13 |
 | Hardware | AMD Ryzen 5 2600X (6 cores), 32 GB RAM |
 | Software | Windows 10, Docker 29.9.3, Java 21 (Temurin), PostgreSQL 17 |
-| Data | 2 firms, 1 user per role in each (6 users), 3 portfolios (P1, B1, B2) |
-| Endpoints | `POST /orders/check`, `GET /settings/issuer-limit`, `PUT /settings/issuer-limit`, `GET /decisions`, `GET /decisions/{id}` |
+| Data | 2 firms, 1 user per role in each (6 users with BCrypt-hashed passwords), 3 portfolios (P1, B1, B2) |
+| Endpoints | `GET /me`, `POST /orders/check`, `GET /settings/issuer-limit`, `PUT /settings/issuer-limit`, `GET /decisions`, `GET /decisions/{id}` |
 
 ## How to repeat
 
@@ -52,15 +52,16 @@ The tests are in `src/test/java/lt/vilniustech/psp/compliance_checker/security/`
 | SEC-1 `DecisionLogIntegrationTest` | Another firm's decision record and list | 2 | 404, empty list | 2 of 2 | Yes |
 | SEC-2 `RoleSecurityTest` | Forbidden role on an endpoint | 16 | 403 | 16 of 16 | Yes |
 | SEC-2 | The same 16 refusals are stored in `access_denials` | 16 | 16 rows | 16 rows | Yes |
-| SEC-2 | Allowed role on an endpoint | 14 | 200 | 14 of 14 | Yes |
-| Authentication | No key, or a wrong key, on each endpoint | 10 | 401 | 10 of 10 | Yes |
-| Coverage `EndpointCoverageTest` | Every endpoint Spring knows is in the security tests | 5 endpoints | equal lists | equal | Yes |
+| SEC-2 | Allowed role on an endpoint | 20 | 200 | 20 of 20 | Yes |
+| Authentication | No login, or a wrong password, on each endpoint | 12 | 401 | 12 of 12 | Yes |
+| Authentication `LoginSecurityTest` | Another user's password, the stored hash as a password, 3 malformed headers | 5 | 401 | 5 of 5 | Yes |
+| Coverage `EndpointCoverageTest` | Every endpoint Spring knows is in the security tests | 6 endpoints | equal lists | equal | Yes |
 
-The whole build: 78 tests, 0 failures, 0 Checkstyle violations, 0 SpotBugs warnings.
+The whole build: 80 tests, 0 failures, 0 Checkstyle violations, 0 SpotBugs warnings.
 
 ## Do the tests catch a broken system?
 
-Security was broken on purpose twice and the tests were run again:
+Security was broken on purpose twice and the tests were run again (on 2026-12-12, before the password login replaced the API keys):
 
 | Change | Result |
 |---|---|

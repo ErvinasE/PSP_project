@@ -15,6 +15,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import static lt.vilniustech.psp.compliance_checker.TestLogins.basic;
+
 import lt.vilniustech.psp.compliance_checker.TestcontainersConfiguration;
 
 /** Every checked order is logged, and only its own firm's auditor can read it. */
@@ -35,12 +37,12 @@ class DecisionLogIntegrationTest {
     {
         submitBlockedOrderOfFirmA();
 
-        mockMvc.perform(get("/decisions/{id}", newestId()).header("X-API-Key", "demo-key-a-auditor"))
+        mockMvc.perform(get("/decisions/{id}", newestId()).header("Authorization", basic("a-auditor")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.decision").value("BLOCK"))
             .andExpect(jsonPath("$.submitted_by").value("a-manager"))
             .andExpect(jsonPath("$.quantity").value(20000));
-        mockMvc.perform(get("/decisions").header("X-API-Key", "demo-key-a-auditor"))
+        mockMvc.perform(get("/decisions").header("Authorization", basic("a-auditor")))
             .andExpect(jsonPath("$.length()").value(1));
     }
 
@@ -49,16 +51,16 @@ class DecisionLogIntegrationTest {
     {
         submitBlockedOrderOfFirmA();
 
-        mockMvc.perform(get("/decisions/{id}", newestId()).header("X-API-Key", "demo-key-b-auditor"))
+        mockMvc.perform(get("/decisions/{id}", newestId()).header("Authorization", basic("b-auditor")))
             .andExpect(status().isNotFound());
-        mockMvc.perform(get("/decisions").header("X-API-Key", "demo-key-b-auditor"))
+        mockMvc.perform(get("/decisions").header("Authorization", basic("b-auditor")))
             .andExpect(jsonPath("$.length()").value(0));
     }
 
     private void submitBlockedOrderOfFirmA() throws Exception
     {
         mockMvc.perform(post("/orders/check")
-                .header("X-API-Key", "demo-key-a-manager")
+                .header("Authorization", basic("a-manager"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"portfolio_id\": \"P1\", \"instrument\": \"X-EQ\","
                     + " \"trade_type\": \"BUY\", \"quantity\": 20000}"))

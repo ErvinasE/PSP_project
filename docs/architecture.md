@@ -13,7 +13,7 @@ flowchart TB
     users["Users: portfolio manager, compliance officer, auditor"]
     subgraph app["Spring Boot API (stateless)"]
         api["api<br/>controllers, AccessGuard"]
-        auth["auth<br/>Role, Action, AccessPolicy, key hashing"]
+        auth["auth<br/>Role, Action, AccessPolicy"]
         service["service<br/>OrderCheckService"]
         config["config<br/>ComplianceEngineFactory"]
         domain["domain<br/>ComplianceEngine, rules, Money, RuleSettings"]
@@ -30,15 +30,15 @@ flowchart TB
         persistence --> auth
     end
     db[("PostgreSQL 17")]
-    users -->|"HTTP + JSON, X-API-Key"| api
+    users -->|"HTTP + JSON, username and password"| api
     persistence -->|"SQL filtered by tenant_id"| db
 ```
 
-A static page (`src/main/resources/static/index.html`), served by the same application, is a demo client. It calls the same endpoints with the chosen user's key and holds no rules.
+A static page (`src/main/resources/static/index.html`), served by the same application, is a demo client. It calls the same endpoints with the signed-in user's username and password and holds no rules.
 
 | Component | Responsibility | Code (`src/main/java/lt/vilniustech/psp/compliance_checker/`) |
 |---|---|---|
-| Controllers | HTTP shapes and status codes. No business rules | `api/OrderCheckController`, `api/SettingsController` |
+| Controllers | HTTP shapes and status codes. No business rules | `api/OrderCheckController`, `api/SettingsController`, `api/MeController` |
 | Access guard | Who is calling (401) and may they do this (403), records refusals | `api/AccessGuard` |
 | Access policy | The one table of role against action | `auth/AccessPolicy` |
 | Order check service | One check from start to finish | `service/OrderCheckService` |
@@ -55,7 +55,7 @@ A static page (`src/main/resources/static/index.html`), served by the same appli
 | Step | What happens | Where |
 |---|---|---|
 | 1 | The body is read and validated | `api/CheckOrderRequest` |
-| 2 | The key is hashed and looked up: user `b-manager`, firm B, role manager | `persistence/UserRepository.findByApiKey` |
+| 2 | The username is looked up and the password checked against its BCrypt hash: user `b-manager`, firm B, role manager | `api/AccessGuard`, `persistence/UserRepository.findByLogin` |
 | 3 | A manager may check orders | `auth/AccessPolicy.isAllowed` |
 | 4 | Portfolio B2 is loaded with `tenant_id = 'firm-b'` | `persistence/PortfolioRepository.loadSnapshot` |
 | 5 | Pending orders and firm B's limits are loaded | `PendingOrderRepository`, `SettingsRepository.load` |
@@ -73,7 +73,7 @@ The same order at firm A, with its 10% limit, gives WARN.
 | Rules behind the `ComplianceRule` interface (Strategy, open/closed) | A rule can be added without editing the engine | One more type to follow |
 | The engine is built per request by a factory | Each firm has its own limits; the engine and rules did not change for that | Settings are read on every check |
 | One `AccessPolicy`, deny by default | Permissions can be read and tested in one place | A new endpoint needs a new action or an existing one |
-| Tenant only from the user behind the key | A client cannot choose another firm by editing the request | Every query must carry the tenant |
+| Tenant only from the signed-in user | A client cannot choose another firm by editing the request | Every query must carry the tenant |
 | Money in integer cents, limits in basis points | Exactly 10.00% and 10.0001% are told apart | Conversions at the edges |
 | No state in the API process | Any request can be served by any instance | Database round trips on every request |
 
@@ -89,15 +89,15 @@ The same order at firm A, with its 10% limit, gives WARN.
 
 | Change | Reason | Consequence |
 |---|---|---|
-| A key per user instead of signed tokens | Simpler | The key is long-lived: no expiry and no logout |
+| Username and password with HTTP Basic instead of signed tokens | Simpler, and the API keeps no session | The password travels with every request, the BCrypt check costs time on each one, and a login does not expire |
 | Plain SQL (`JdbcTemplate`) instead of JPA | Every query shows its tenant filter | More hand-written mapping |
-| No Spring Security; `AccessGuard` instead | A small guard that can be read in full | An endpoint that forgets the guard is open; `EndpointCoverageTest` and `RoleSecurityTest` are the safety net |
+| No Spring Security filters (only its BCrypt library); `AccessGuard` instead | A small guard that can be read in full | An endpoint that forgets the guard is open; `EndpointCoverageTest` and `RoleSecurityTest` are the safety net |
 | No row-level security | Not part of this version | One barrier between firms (the query filter) instead of two |
 | A firm's limit is a row that is changed, not an immutable rule-set version | Not part of this version | No history of who changed a limit or what it was before |
 | A plain decision log: no hash chain, no replay | Not part of this version | Decisions can be read, but tampering is not detected; SEC-3 is not met |
 | No restricted list, cash floor, override approval, batch check | Not part of this version | Two of the four rules exist |
 | The response holds the decision only, not the reasons | The engine returns one decision | A user sees BLOCK but not which rule caused it |
-| Plain HTTP and no OpenAPI description | Local demo only | Keys travel unencrypted; the API is described only in the README |
+| Plain HTTP and no OpenAPI description | Local demo only | Passwords travel unencrypted; the API is described only in the README |
 | Spring Boot 4.1 instead of 3 | The current version when the project started | None for the design |
 | No per-portfolio lock and no load tests | Scalability is the second attribute | See limitations |
 
@@ -107,9 +107,10 @@ What the implementation confirmed: keeping the engine free of Spring and SQL pai
 
 - Two identical orders sent at the same instant can both be accepted: reading pending orders and saving the new one is not one atomic step.
 - A compliance officer can change the limit alone, and the change is not logged.
-- The body is validated before the key is checked, so an invalid body gets 400 even without a key.
+- The body is validated before the key is checked, so an invalid body gets 400 even without a login.
 - Pending orders never expire.
-- HTTP without TLS; demo keys and passwords are public on purpose.
+- HTTP without TLS; demo passwords are public on purpose.
+- No limit on password guesses, and no way to change a password or add a user.
 
 ## 8. AI usage
 
@@ -117,6 +118,6 @@ What the implementation confirmed: keeping the engine free of Spring and SQL pai
 |---|---|---|---|---|
 | I | Claude | Idea and domain explanation (design document, section 6) | See section 6 of the design document | Public sources, recalculated examples |
 | II | Claude Code | Part of the domain code, the persistence, service and HTTP layers, tests | Replaced lambdas with loops, a record with a normal class and a ternary with `if`, so that I can explain the code | Tests, Checkstyle, SpotBugs, manual mutation checks, requests with curl |
-| III | Claude Code | **All stage III code and tests** (users, roles, access guard, per-firm limit, security tests) and drafts of this document, the README and the test results, at my request | Nothing rewritten at the time of writing | 75 tests, Checkstyle, SpotBugs, two deliberate security breaks that the tests caught, a run of the containers with real requests |
+| III | Claude Code | **All stage III code and tests** (users, roles, password login, access guard, per-firm limit, security tests) and drafts of this document, the README and the test results, at my request | Nothing rewritten at the time of writing | 80 tests, Checkstyle, SpotBugs, two deliberate security breaks that the tests caught, a run of the containers with real requests |
 
 The dated log is in [ai-usage-log.md](ai-usage-log.md). The system itself contains no AI.

@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static lt.vilniustech.psp.compliance_checker.TestLogins.basic;
+
 import lt.vilniustech.psp.compliance_checker.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,53 +43,53 @@ class FirmSettingsIntegrationTest {
     @Test
     void sameOrderIsWarnAtOneFirmAndBlockAtTheFirmWithTheLowerLimit() throws Exception
     {
-        changeSettings("demo-key-b-officer", LIMIT_9_PERCENT).andExpect(status().isOk());
+        changeSettings("b-officer", LIMIT_9_PERCENT).andExpect(status().isOk());
 
-        check("demo-key-a-manager", ORDER_FOR_A).andExpect(jsonPath("$.decision").value("WARN"));
-        check("demo-key-b-manager", ORDER_FOR_B).andExpect(jsonPath("$.decision").value("BLOCK"));
+        check("a-manager", ORDER_FOR_A).andExpect(jsonPath("$.decision").value("WARN"));
+        check("b-manager", ORDER_FOR_B).andExpect(jsonPath("$.decision").value("BLOCK"));
     }
 
     @Test
     void changeByOneFirmLeavesTheOtherFirmsSettings() throws Exception
     {
-        changeSettings("demo-key-b-officer", LIMIT_9_PERCENT).andExpect(status().isOk());
+        changeSettings("b-officer", LIMIT_9_PERCENT).andExpect(status().isOk());
 
-        readSettings("demo-key-a-officer").andExpect(jsonPath("$.limit_bp").value(1000));
-        readSettings("demo-key-b-auditor").andExpect(jsonPath("$.limit_bp").value(900));
+        readSettings("a-officer").andExpect(jsonPath("$.limit_bp").value(1000));
+        readSettings("b-auditor").andExpect(jsonPath("$.limit_bp").value(900));
     }
 
     @Test
     void warningAboveTheLimitIsABadRequest() throws Exception
     {
-        changeSettings("demo-key-a-officer", """
+        changeSettings("a-officer", """
             {"limit_bp": 900, "warning_bp": 901}
             """).andExpect(status().isBadRequest());
 
-        readSettings("demo-key-a-officer").andExpect(jsonPath("$.limit_bp").value(1000));
+        readSettings("a-officer").andExpect(jsonPath("$.limit_bp").value(1000));
     }
 
     @Test
     void limitAboveOneHundredPercentIsABadRequest() throws Exception
     {
-        changeSettings("demo-key-a-officer", """
+        changeSettings("a-officer", """
             {"limit_bp": 10001, "warning_bp": 900}
             """).andExpect(status().isBadRequest());
     }
 
-    private ResultActions check(String key, String body) throws Exception
+    private ResultActions check(String username, String body) throws Exception
     {
         return mockMvc.perform(post("/orders/check")
-            .header("X-API-Key", key).contentType(MediaType.APPLICATION_JSON).content(body));
+            .header("Authorization", basic(username)).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
-    private ResultActions changeSettings(String key, String body) throws Exception
+    private ResultActions changeSettings(String username, String body) throws Exception
     {
         return mockMvc.perform(put("/settings/issuer-limit")
-            .header("X-API-Key", key).contentType(MediaType.APPLICATION_JSON).content(body));
+            .header("Authorization", basic(username)).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
-    private ResultActions readSettings(String key) throws Exception
+    private ResultActions readSettings(String username) throws Exception
     {
-        return mockMvc.perform(get("/settings/issuer-limit").header("X-API-Key", key));
+        return mockMvc.perform(get("/settings/issuer-limit").header("Authorization", basic(username)));
     }
 }

@@ -31,14 +31,14 @@ public class DecisionController {
     @GetMapping("/decisions")
     public List<Map<String, Object>> list(HttpServletRequest http)
     {
-        User user = guard.require(http.getHeader("X-API-Key"), Action.READ_DECISION_LOG);
+        User user = guard.require(http.getHeader("Authorization"), Action.READ_DECISION_LOG);
         return decisions.findAll(user.tenantId());
     }
 
     @GetMapping("/decisions/{id}")
     public Map<String, Object> one(@PathVariable("id") long id, HttpServletRequest http)
     {
-        User user = guard.require(http.getHeader("X-API-Key"), Action.READ_DECISION_LOG);
+        User user = guard.require(http.getHeader("Authorization"), Action.READ_DECISION_LOG);
         List<Map<String, Object>> found = decisions.findById(user.tenantId(), id);
         // Another firm's record is "not found", the same as one that does not exist
         if (found.isEmpty())

@@ -3,6 +3,8 @@ package lt.vilniustech.psp.compliance_checker.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import static lt.vilniustech.psp.compliance_checker.TestLogins.basic;
+
 import lt.vilniustech.psp.compliance_checker.TestcontainersConfiguration;
 import lt.vilniustech.psp.compliance_checker.auth.Role;
 import org.junit.jupiter.api.Test;
@@ -63,24 +65,24 @@ class RoleSecurityTest {
             }
         }
 
-        // 5 endpoints x 2 firms x 3 roles = 30 attempts
-        assertThat(allowed).isEqualTo(14);
+        // 6 endpoints x 2 firms x 3 roles = 36 attempts
+        assertThat(allowed).isEqualTo(20);
         assertThat(rejected).isEqualTo(16);
         assertThat(recordedDenials()).isEqualTo(16);
     }
 
     @Test
-    void noKeyAndWrongKeyAreUnauthorizedOnEveryEndpoint() throws Exception
+    void noLoginAndWrongPasswordAreUnauthorizedOnEveryEndpoint() throws Exception
     {
         for (SecuredEndpoint endpoint : SecuredEndpoint.all())
         {
-            int withoutKey = mockMvc.perform(endpoint.validRequest("P1"))
+            int withoutLogin = mockMvc.perform(endpoint.validRequest("P1"))
                 .andReturn().getResponse().getStatus();
-            int wrongKey = mockMvc.perform(endpoint.validRequest("P1").header("X-API-Key", "wrong"))
+            int wrongPassword = mockMvc.perform(endpoint.validRequest("P1").header("Authorization", basic("a-manager", "wrong")))
                 .andReturn().getResponse().getStatus();
 
-            assertThat(withoutKey).isEqualTo(UNAUTHORIZED);
-            assertThat(wrongKey).isEqualTo(UNAUTHORIZED);
+            assertThat(withoutLogin).isEqualTo(UNAUTHORIZED);
+            assertThat(wrongPassword).isEqualTo(UNAUTHORIZED);
         }
     }
 
@@ -92,15 +94,33 @@ class RoleSecurityTest {
             .isInstanceOf(DataAccessException.class);
     }
 
+    @Test
+    void theApplicationCannotDeleteALoggedDecision()
+    {
+        // The database role of the app has no DELETE right on this table (V4)
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("DELETE FROM decisions"))
+            .isInstanceOf(DataAccessException.class)
+            .hasStackTraceContaining("permission denied");
+    }
+
+    @Test
+    void theApplicationCannotUpdateALoggedDecision()
+    {
+        // The database role of the app has no UPDATE right on this table (V4)
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("UPDATE decisions SET decision = 'ALLOW'"))
+            .isInstanceOf(DataAccessException.class)
+            .hasStackTraceContaining("permission denied");
+    }
+
     private int attempt(SecuredEndpoint endpoint, String firm, Role role) throws Exception
     {
         String portfolioId = "a".equals(firm) ? "P1" : "B1";
-        String key = "demo-key-" + firm + "-" + keySuffix(role);
-        return mockMvc.perform(endpoint.validRequest(portfolioId, loggedDecision(firm)).header("X-API-Key", key))
+        String username = firm + "-" + usernameSuffix(role);
+        return mockMvc.perform(endpoint.validRequest(portfolioId, loggedDecision(firm)).header("Authorization", basic(username)))
             .andReturn().getResponse().getStatus();
     }
 
-    private static String keySuffix(Role role)
+    private static String usernameSuffix(Role role)
     {
         if (role == Role.PORTFOLIO_MANAGER)
         {

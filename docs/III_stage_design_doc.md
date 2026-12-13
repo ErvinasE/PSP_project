@@ -6,7 +6,7 @@ Pre-Trade Compliance Checker. This document describes what stage III adds to the
 
 | Addition | What it gives |
 |---|---|
-| A user per person, each with a role | The system knows who is calling, not only which firm |
+| A user per person, with a username, password and role | The system knows who is calling, not only which firm |
 | Role checks | Each role can do only its own actions; refusals are recorded |
 | A limit per firm | Each firm sets its own issuer limit, which changes only its own results |
 | A decision log | Every checked order is saved; the firm's auditor can read it |
@@ -16,10 +16,11 @@ The compliance logic is the same as in stage II: a data check, the issuer concen
 
 ## 2. Users and roles
 
-Every user belongs to one firm (tenant) and has one role. A request carries the user's API key in the `X-API-Key` header. The database stores only the SHA-256 hash of the key.
+Every user belongs to one firm (tenant) and has one role. A user signs in with a username and password, which every request carries in the `Authorization` header (HTTP Basic). The server keeps no session. The database stores only the BCrypt hash of the password: BCrypt adds a random salt and is deliberately slow, so a stolen table is expensive to guess from.
 
 | Action | Portfolio manager | Compliance officer | Auditor |
 |---|---|---|---|
+| See own name, firm and role | yes | yes | yes |
 | Check an order | yes | no | no |
 | Read the firm's limit | yes | yes | yes |
 | Change the firm's limit | no | yes | no |
@@ -31,7 +32,7 @@ The table is in one class, `auth/AccessPolicy`. Anything not listed is refused (
 
 `api/AccessGuard` is called by every endpoint.
 
-1. The key is hashed and looked up. No user: **401**.
+1. The username is looked up and the password is checked against its hash. No such user or wrong password: **401**.
 2. The role is compared with the action. Not allowed: the attempt is saved in `access_denials` and the answer is **403**.
 3. The firm is taken from the user, never from the request. Every query filters by it, so another firm's portfolio is **404**, the same as one that does not exist.
 
@@ -65,7 +66,7 @@ Every checked order is saved in the table `decisions`, also a blocked one: numbe
 | `GET /decisions` | All records of the caller's firm, oldest first |
 | `GET /decisions/{id}` | One record by its number; another firm's number gives 404 |
 
-The demo web page (`/index.html`) shows the log in a table when the selected user is an auditor. Only the auditor may read the log. The application's database role can add records but cannot change or delete them.
+The demo web page (`/index.html`) starts with a sign-in form and shows the log in a table to a signed-in auditor. Only the auditor may read the log. The application's database role can add records but cannot change or delete them.
 
 ## 6. Example
 
@@ -87,8 +88,8 @@ The user, the portfolio, the pending orders and the settings are read from Postg
 | Test | What is tried | Success |
 |---|---|---|
 | Firm isolation (SEC-1) | Another firm's portfolio; another `tenant_id` in the body or address | Refused, or only the caller's firm is touched |
-| Roles (SEC-2) | Every endpoint, by every role of both firms (30 attempts) | 14 allowed, 16 refused with 403 and recorded |
-| Authentication | No key, or a wrong key, on each endpoint | 401 |
+| Roles (SEC-2) | Every endpoint, by every role of both firms (36 attempts) | 20 allowed, 16 refused with 403 and recorded |
+| Authentication | No login or a wrong password on each endpoint; another user's password, the stored hash as a password, a malformed header | 401 |
 | Coverage | The list of endpoints Spring knows | Every one is in the security tests |
 
 Run them with `./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"`. Results and the comparison with the stage I goal are in [security test results](security-test-results.md).
@@ -100,4 +101,4 @@ Run them with `./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"`. Results
 - Row-level security: the tenant filter in the queries is the barrier between firms.
 - Two identical orders sent at the same instant can both be accepted.
 - A change of the limit is not recorded.
-- No TLS; keys do not expire.
+- No TLS, so the password can be read on the network. No limit on password guesses, and no way to change a password or add a user.

@@ -22,19 +22,20 @@
 
 <h1>Pre-Trade Compliance Checker</h1>
 
+<section id="signIn">
+  <h2>Sign in</h2>
+  <form onsubmit="signIn(event)">
+    <label>Username <input id="username" autocomplete="username" required></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+  </form>
+  <div id="signInMessage" class="result"></div>
+</section>
+
+<div id="app" hidden>
 <section>
-  <label>Acting as (which API key is sent)
-    <select id="key">
-      <option value="demo-key-a-manager">Firm A - portfolio manager</option>
-      <option value="demo-key-a-officer">Firm A - compliance officer</option>
-      <option value="demo-key-a-auditor">Firm A - auditor</option>
-      <option value="demo-key-b-manager">Firm B - portfolio manager</option>
-      <option value="demo-key-b-officer">Firm B - compliance officer</option>
-      <option value="demo-key-b-auditor">Firm B - auditor</option>
-      <option value="wrong">Unknown key</option>
-      <option value="">No key</option>
-    </select>
-  </label>
+  <span id="who"></span>
+  <button onclick="signOut()">Sign out</button>
 </section>
 
 <section>
@@ -96,6 +97,8 @@
   <div id="log"></div>
 </section>
 
+</div>
+
 <script>
   // This page has no rules of its own. It sends the same HTTP requests as curl,
   // and the server decides who may do what.
@@ -112,7 +115,7 @@
 
   function errorText(status) {
     if (status === 400) return "400 - invalid request";
-    if (status === 401) return "401 - missing or unknown key";
+    if (status === 401) return "401 - not signed in";
     if (status === 403) return "403 - this role may not do that";
     if (status === 404) return "404 - your firm has nothing with that name or number";
     return "Error " + status;
@@ -121,7 +124,7 @@
   // textContent (not innerHTML) so that typed text is never run as HTML.
   function addToLog(method, path, body, status, answer) {
     const entry = document.createElement("div");
-    const user = document.getElementById("key").selectedOptions[0].text;
+    const user = document.getElementById("username").value;
     let text = user + "\n" + method + " " + path;
     if (body !== null) {
       text = text + " " + body;
@@ -130,10 +133,37 @@
     document.getElementById("log").prepend(entry);
   }
 
+  // The value of the Authorization header. Kept only in this variable: a reload signs out.
+  let login = null;
+
+  async function signIn(event) {
+    event.preventDefault();
+    const text = value("username") + ":" + value("password");
+    const bytes = new TextEncoder().encode(text);
+    login = "Basic " + btoa(String.fromCharCode(...bytes));
+    const result = await send("GET", "/me", null);
+    if (result.status !== 200) {
+      login = null;
+      show("signInMessage", "Wrong username or password", "bad");
+      return;
+    }
+    const user = JSON.parse(result.answer);
+    document.getElementById("who").textContent =
+      "Signed in as " + user.username + " (" + user.firm + ", " + user.role + ")";
+    document.getElementById("password").value = "";
+    document.getElementById("signIn").hidden = true;
+    document.getElementById("app").hidden = false;
+  }
+
+  // Reloading throws away everything on the page, so the next user sees none of it
+  function signOut() {
+    location.reload();
+  }
+
   async function send(method, path, body) {
     const headers = { "Content-Type": "application/json" };
-    if (value("key") !== "") {
-      headers["X-API-Key"] = value("key");
+    if (login !== null) {
+      headers["Authorization"] = login;
     }
     const options = { method: method, headers: headers };
     if (body !== null) {
@@ -234,11 +264,6 @@
     showLogAnswer(await send("GET", "/decisions/" + encodeURIComponent(value("decisionId")), null));
   }
 
-  // Another user must not keep seeing the previous user's records
-  document.getElementById("key").addEventListener("change", function () {
-    showDecisions([]);
-    show("decisionMessage", "", "good");
-  });
 </script>
 
 </body>

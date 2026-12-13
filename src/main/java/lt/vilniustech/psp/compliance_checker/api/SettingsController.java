@@ -30,7 +30,7 @@ public class SettingsController {
     @GetMapping("/settings/issuer-limit")
     public SettingsBody read(HttpServletRequest http)
     {
-        User user = guard.require(http.getHeader("X-API-Key"), Action.READ_SETTINGS);
+        User user = guard.require(http.getHeader("Authorization"), Action.READ_SETTINGS);
         RuleSettings current = settings.load(user.tenantId());
         return new SettingsBody(current.issuerLimit().value(), current.issuerWarning().value());
     }
@@ -38,7 +38,7 @@ public class SettingsController {
     @PutMapping("/settings/issuer-limit")
     public SettingsBody change(@Valid @RequestBody SettingsBody request, HttpServletRequest http)
     {
-        User user = guard.require(http.getHeader("X-API-Key"), Action.CHANGE_SETTINGS);
+        User user = guard.require(http.getHeader("Authorization"), Action.CHANGE_SETTINGS);
         if (request.getWarningBp() > request.getLimitBp())
         {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
