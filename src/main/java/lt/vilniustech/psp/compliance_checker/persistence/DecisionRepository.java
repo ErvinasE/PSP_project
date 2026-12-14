@@ -6,9 +6,9 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import lt.vilniustech.psp.compliance_checker.auth.User;
 import lt.vilniustech.psp.compliance_checker.domain.Decision;
 import lt.vilniustech.psp.compliance_checker.domain.Order;
+import lt.vilniustech.psp.compliance_checker.security.User;
 
 /** The decision log: add and read. Every query is filtered by tenant_id. */
 @Repository

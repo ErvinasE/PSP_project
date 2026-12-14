@@ -2,7 +2,6 @@ package lt.vilniustech.psp.compliance_checker.service;
 
 import java.util.List;
 import java.util.Optional;
-import lt.vilniustech.psp.compliance_checker.auth.User;
 import lt.vilniustech.psp.compliance_checker.config.ComplianceEngineFactory;
 import lt.vilniustech.psp.compliance_checker.domain.ComplianceEngine;
 import lt.vilniustech.psp.compliance_checker.domain.Decision;
@@ -13,6 +12,7 @@ import lt.vilniustech.psp.compliance_checker.persistence.DecisionRepository;
 import lt.vilniustech.psp.compliance_checker.persistence.PendingOrderRepository;
 import lt.vilniustech.psp.compliance_checker.persistence.PortfolioRepository;
 import lt.vilniustech.psp.compliance_checker.persistence.SettingsRepository;
+import lt.vilniustech.psp.compliance_checker.security.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

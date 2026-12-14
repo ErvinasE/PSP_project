@@ -1,4 +1,4 @@
-package lt.vilniustech.psp.compliance_checker.auth;
+package lt.vilniustech.psp.compliance_checker.security;
 
 /** The three roles from the design document. A user has exactly one. */
 public enum Role {

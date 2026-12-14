@@ -6,7 +6,7 @@ import java.util.List;
 import static lt.vilniustech.psp.compliance_checker.TestLogins.basic;
 
 import lt.vilniustech.psp.compliance_checker.TestcontainersConfiguration;
-import lt.vilniustech.psp.compliance_checker.auth.Role;
+import lt.vilniustech.psp.compliance_checker.security.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

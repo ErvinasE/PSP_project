@@ -1,4 +1,4 @@
-package lt.vilniustech.psp.compliance_checker.api;
+package lt.vilniustech.psp.compliance_checker.api.response;
 
 import lt.vilniustech.psp.compliance_checker.domain.Decision;
 

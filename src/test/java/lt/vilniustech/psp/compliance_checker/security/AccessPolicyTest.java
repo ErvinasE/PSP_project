@@ -1,4 +1,4 @@
-package lt.vilniustech.psp.compliance_checker.auth;
+package lt.vilniustech.psp.compliance_checker.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

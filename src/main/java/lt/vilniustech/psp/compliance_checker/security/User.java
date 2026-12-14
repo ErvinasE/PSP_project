@@ -1,4 +1,4 @@
-package lt.vilniustech.psp.compliance_checker.auth;
+package lt.vilniustech.psp.compliance_checker.security;
 
 /** Who is calling: the user, the firm (tenant) they belong to, and their role. */
 public final class User {

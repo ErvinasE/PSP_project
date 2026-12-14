@@ -3,13 +3,13 @@ package lt.vilniustech.psp.compliance_checker.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Optional;
-import lt.vilniustech.psp.compliance_checker.auth.Role;
-import lt.vilniustech.psp.compliance_checker.auth.User;
 import lt.vilniustech.psp.compliance_checker.TestcontainersConfiguration;
 import lt.vilniustech.psp.compliance_checker.domain.Decision;
 import lt.vilniustech.psp.compliance_checker.domain.Order;
 import lt.vilniustech.psp.compliance_checker.domain.TradeType;
 import lt.vilniustech.psp.compliance_checker.persistence.PendingOrderRepository;
+import lt.vilniustech.psp.compliance_checker.security.Role;
+import lt.vilniustech.psp.compliance_checker.security.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

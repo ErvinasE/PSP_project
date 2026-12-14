@@ -2,8 +2,9 @@ package lt.vilniustech.psp.compliance_checker.api;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
-import lt.vilniustech.psp.compliance_checker.auth.Action;
-import lt.vilniustech.psp.compliance_checker.auth.User;
+import lt.vilniustech.psp.compliance_checker.security.AccessGuard;
+import lt.vilniustech.psp.compliance_checker.security.Action;
+import lt.vilniustech.psp.compliance_checker.security.User;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 

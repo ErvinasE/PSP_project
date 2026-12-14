@@ -3,8 +3,8 @@ package lt.vilniustech.psp.compliance_checker.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import lt.vilniustech.psp.compliance_checker.TestcontainersConfiguration;
-import lt.vilniustech.psp.compliance_checker.auth.Role;
-import lt.vilniustech.psp.compliance_checker.auth.User;
+import lt.vilniustech.psp.compliance_checker.security.Role;
+import lt.vilniustech.psp.compliance_checker.security.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

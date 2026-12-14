@@ -1,7 +1,7 @@
 package lt.vilniustech.psp.compliance_checker.persistence;
 
-import lt.vilniustech.psp.compliance_checker.auth.Action;
-import lt.vilniustech.psp.compliance_checker.auth.User;
+import lt.vilniustech.psp.compliance_checker.security.Action;
+import lt.vilniustech.psp.compliance_checker.security.User;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 

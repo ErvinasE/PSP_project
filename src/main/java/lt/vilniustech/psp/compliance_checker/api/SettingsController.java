@@ -2,11 +2,13 @@ package lt.vilniustech.psp.compliance_checker.api;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import lt.vilniustech.psp.compliance_checker.auth.Action;
-import lt.vilniustech.psp.compliance_checker.auth.User;
+import lt.vilniustech.psp.compliance_checker.api.request.SettingsBody;
 import lt.vilniustech.psp.compliance_checker.domain.BasisPoints;
 import lt.vilniustech.psp.compliance_checker.domain.RuleSettings;
 import lt.vilniustech.psp.compliance_checker.persistence.SettingsRepository;
+import lt.vilniustech.psp.compliance_checker.security.AccessGuard;
+import lt.vilniustech.psp.compliance_checker.security.Action;
+import lt.vilniustech.psp.compliance_checker.security.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;

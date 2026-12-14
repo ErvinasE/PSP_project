@@ -1,4 +1,4 @@
-package lt.vilniustech.psp.compliance_checker.api;
+package lt.vilniustech.psp.compliance_checker.api.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
@@ -9,7 +9,7 @@ import lt.vilniustech.psp.compliance_checker.domain.TradeType;
 
 /**
  * The JSON body of POST /orders/check. There is deliberately no tenant here:
- * the tenant comes only from the API key, never from the request body.
+ * the tenant comes only from the signed-in user, never from the request body.
  */
 public record CheckOrderRequest(
     @JsonProperty("portfolio_id") @NotBlank String portfolioId,

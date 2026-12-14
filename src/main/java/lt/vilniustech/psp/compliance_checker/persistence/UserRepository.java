@@ -1,8 +1,8 @@
 package lt.vilniustech.psp.compliance_checker.persistence;
 
 import java.util.Optional;
-import lt.vilniustech.psp.compliance_checker.auth.Role;
-import lt.vilniustech.psp.compliance_checker.auth.User;
+import lt.vilniustech.psp.compliance_checker.security.Role;
+import lt.vilniustech.psp.compliance_checker.security.User;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.rowset.SqlRowSet;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;

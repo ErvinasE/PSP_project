@@ -3,7 +3,7 @@ package lt.vilniustech.psp.compliance_checker.security;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import java.util.List;
-import lt.vilniustech.psp.compliance_checker.auth.Role;
+import lt.vilniustech.psp.compliance_checker.security.Role;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;

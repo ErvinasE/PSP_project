@@ -1,4 +1,4 @@
-package lt.vilniustech.psp.compliance_checker.auth;
+package lt.vilniustech.psp.compliance_checker.security;
 
 /**
  * The one place that says which role may do which action.

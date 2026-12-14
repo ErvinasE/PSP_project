@@ -1,4 +1,4 @@
-package lt.vilniustech.psp.compliance_checker.api;
+package lt.vilniustech.psp.compliance_checker.api.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Max;

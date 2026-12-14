@@ -1,4 +1,4 @@
-package lt.vilniustech.psp.compliance_checker.auth;
+package lt.vilniustech.psp.compliance_checker.security;
 
 /** Everything the API lets somebody do. A new endpoint needs one of these. */
 public enum Action {

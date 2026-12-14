@@ -11,9 +11,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import lt.vilniustech.psp.compliance_checker.auth.Action;
-import lt.vilniustech.psp.compliance_checker.auth.User;
 import lt.vilniustech.psp.compliance_checker.persistence.DecisionRepository;
+import lt.vilniustech.psp.compliance_checker.security.AccessGuard;
+import lt.vilniustech.psp.compliance_checker.security.Action;
+import lt.vilniustech.psp.compliance_checker.security.User;
 
 /** Reading the decision log. Only the auditor may. */
 @RestController

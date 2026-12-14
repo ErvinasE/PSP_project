@@ -1,11 +1,8 @@
-package lt.vilniustech.psp.compliance_checker.api;
+package lt.vilniustech.psp.compliance_checker.security;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Optional;
-import lt.vilniustech.psp.compliance_checker.auth.AccessPolicy;
-import lt.vilniustech.psp.compliance_checker.auth.Action;
-import lt.vilniustech.psp.compliance_checker.auth.User;
 import lt.vilniustech.psp.compliance_checker.persistence.AccessDenialRepository;
 import lt.vilniustech.psp.compliance_checker.persistence.UserRepository;
 import org.springframework.http.HttpStatus;
