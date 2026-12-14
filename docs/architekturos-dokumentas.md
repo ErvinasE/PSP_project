@@ -23,7 +23,7 @@ flowchart LR
 | Komponentas schemoje | Atsakomybė šiame scenarijuje | Vieta galutiniame kode |
 |---|---|---|
 | Sąsaja | Surenka pavedimą ir prisijungimo duomenis, parodo atsakymą. Taisyklių neturi | [`index.html`](../src/main/resources/static/index.html), `checkOrder()` |
-| API | Patikrina užklausos formą, naudotoją (401) ir rolę (403), perduoda pavedimą toliau | [`OrderCheckController.check`](../src/main/java/lt/vilniustech/psp/compliance_checker/api/OrderCheckController.java), [`AccessGuard.require`](../src/main/java/lt/vilniustech/psp/compliance_checker/api/AccessGuard.java#L35) |
+| API | Patikrina užklausos formą, naudotoją (401) ir rolę (403), perduoda pavedimą toliau | [`OrderCheckController.check`](../src/main/java/lt/vilniustech/psp/compliance_checker/api/OrderCheckController.java), [`AccessGuard.require`](../src/main/java/lt/vilniustech/psp/compliance_checker/security/AccessGuard.java#L35) |
 | Patikros paslauga | Įkelia portfelį, laukiančius pavedimus ir įmonės nustatymus, išsaugo sprendimą | [`OrderCheckService.check`](../src/main/java/lt/vilniustech/psp/compliance_checker/service/OrderCheckService.java#L64) |
 | Variklio gamykla | Sukuria variklį su šios įmonės riba | [`ComplianceEngineFactory.create`](../src/main/java/lt/vilniustech/psp/compliance_checker/config/ComplianceEngineFactory.java#L19) |
 | Pagrindinis modulis | Patikrina, ar pakanka duomenų, sudeda turimas pozicijas, laukiančius ir naują pavedimą, pritaiko taisykles, sujungia rezultatus | `ComplianceEngine.check`, [`IssuerConcentrationRule.evaluate`](../src/main/java/lt/vilniustech/psp/compliance_checker/domain/IssuerConcentrationRule.java#L20) |
@@ -48,13 +48,13 @@ Pakeitimą išbandžiau ir atšaukiau. Krito trys testai, kurie tikisi WARN: `Is
 
 - įmonė ir rolė nustatomos tik pagal prisijungusį naudotoją, niekada pagal užklausos turinį;
 - visos užklausos į duomenų bazę filtruojamos pagal `tenant_id`;
-- viena klasė [`AccessPolicy`](../src/main/java/lt/vilniustech/psp/compliance_checker/auth/AccessPolicy.java) nurodo, kas leidžiama; visa kita draudžiama;
+- viena klasė [`AccessPolicy`](../src/main/java/lt/vilniustech/psp/compliance_checker/security/AccessPolicy.java) nurodo, kas leidžiama; visa kita draudžiama;
 - slaptažodžiai saugomi tik kaip BCrypt maišos.
 
 **Pakartojamas bandymas.** Aplinka: Windows 10, AMD Ryzen 5 2600X, 32 GB RAM, Docker 29.9.3, Java 21, PostgreSQL 17 (Testcontainers). Pradiniai duomenys: 2 įmonės, po 3 naudotojus (po vieną kiekvienai rolei), 3 portfeliai (`P1`, `B1`, `B2`). Komanda (reikia veikiančio Docker):
 
 ```
-./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"
+./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest,DecisionLogIntegrationTest"
 ```
 
 | Sėkmės kriterijus | Faktinis rezultatas | Išvada ir įrodymas |
@@ -72,7 +72,7 @@ Ar testai aptinka sugadintą sistemą, patikrinta du kartus sąmoningai sugadinu
 
 Šio skyriaus rezultatai gauti 2026-12-13 siunčiant užklausas konteineriuose veikiančiai sistemai su pradiniais duomenimis.
 
-**Prisijungimas ir klientų izoliacija.** Kiekviena užklausa neša vardą ir slaptažodį (HTTP Basic). [`AccessGuard.require`](../src/main/java/lt/vilniustech/psp/compliance_checker/api/AccessGuard.java#L35) randa naudotoją, o jo įmonė perduodama į kiekvieną SQL užklausą.
+**Prisijungimas ir klientų izoliacija.** Kiekviena užklausa neša vardą ir slaptažodį (HTTP Basic). [`AccessGuard.require`](../src/main/java/lt/vilniustech/psp/compliance_checker/security/AccessGuard.java#L35) randa naudotoją, o jo įmonė perduodama į kiekvieną SQL užklausą.
 
 | Įmonės A naudotojas bando | Rezultatas |
 |---|---|
@@ -83,7 +83,7 @@ Ar testai aptinka sugadintą sistemą, patikrinta du kartus sąmoningai sugadinu
 
 Atskiro portfelio skaitymo galinio taško API neturi: portfelis pasiekiamas tik per pavedimo patikrą.
 
-**Rolės.** Veiksmas – įmonės ribos keitimas (`PUT /settings/issuer-limit`). Rolė tikrinama [`AccessGuard`](../src/main/java/lt/vilniustech/psp/compliance_checker/api/AccessGuard.java#L42) pagal `AccessPolicy`. Atitikties pareigūnas `a-officer` gavo 200, portfelio valdytojas `a-manager` – 403, ir bandymas užregistruotas (`firm-a, a-manager, CHANGE_SETTINGS`).
+**Rolės.** Veiksmas – įmonės ribos keitimas (`PUT /settings/issuer-limit`). Rolė tikrinama [`AccessGuard`](../src/main/java/lt/vilniustech/psp/compliance_checker/security/AccessGuard.java#L42) pagal `AccessPolicy`. Atitikties pareigūnas `a-officer` gavo 200, portfelio valdytojas `a-manager` – 403, ir bandymas užregistruotas (`firm-a, a-manager, CHANGE_SETTINGS`).
 
 **Kliento konfigūracija.** `a-officer` pakeitė įmonės A ribą iš 10 % į 9 % (įspėjimas 8 %). Tas pats 1 000 000 EUR `X-BOND` pirkimas į vienodos vertės portfelius: įmonėje A (`P1`) – **BLOCK**, įmonėje B (`B2`) – **WARN**. `b-officer` perskaitė savo nustatymus: liko 10 % ir 9 %.
 
@@ -127,7 +127,7 @@ AI naudojau programuodamas, rašydamas testus ir dokumentaciją. Išsamus žurna
 | Claude, I etapas: idėja ir dalykinė sritis | Idėjų sąrašas, sąvokų paaiškinimai, skaitiniai pavyzdžiai | Atmečiau pirmą idėjų rinkinį ir mokėjimų autorizacijos idėją, nes ji panaši į CRUD; sumažinau taisyklių skaičių | Palyginta su viešais šaltiniais, pavyzdžiai perskaičiuoti |
 | Claude Code, II etapas: dalis variklio, duomenų sluoksnis, API, testai | Dalis kodo ir testų; `Money`, taisyklės ir sujungimo klases bei dalį testų rašiau pats | Lambdas pakeitėme ciklais, `record` – įprasta klase, sąlyginį (ternary) operatorių – `if`, kad galėčiau paaiškinti kodą | Testai, Checkstyle, SpotBugs, rankiniai mutacijų bandymai, užklausos su curl |
 | Claude Code, III etapas: rolės, `AccessGuard`, įmonės riba, sprendimų žurnalas, saugumo testai, puslapis | Visą III etapo kodą ir testus parašė AI mano prašymu | Pašalinau sugeneruotą maišų grandinę, išimčių tvirtinimą ir taisyklių versijas, kad liktų apimtis, kurią galiu paaiškinti | `./mvnw verify`, du sąmoningi saugumo sugadinimai, užklausos konteineriuose |
-| Claude Code, III etapas: prisijungimas vardu ir slaptažodžiu | BCrypt, HTTP Basic, `GET /me`, prisijungimo forma, testai | Atmečiau AI siūlymą palikti API raktus ir pridėti tik prisijungimo langą, nes norėjau tikro prisijungimo | `./mvnw verify` (80 testų, 0 Checkstyle ir SpotBugs pastabų), užklausos konteineriuose |
+| Claude Code, III etapas: prisijungimas vardu ir slaptažodžiu | BCrypt, HTTP Basic, `GET /me`, prisijungimo forma, testai | Atmečiau AI siūlymą palikti API raktus ir pridėti tik prisijungimo langą, nes norėjau tikro prisijungimo | `./mvnw verify` (82 testai, 0 Checkstyle ir SpotBugs pastabų), užklausos konteineriuose |
 | Claude Code, dokumentacija | README, šio ir kitų III etapo dokumentų juodraščiai | – | Rezultatai šiame dokumente gauti paleidus testus ir sistemą |
 
 **AI kaip sistemos funkcija.** Sistema AI nenaudoja: atitikties sprendimas turi būti deterministinis ir paaiškinamas.

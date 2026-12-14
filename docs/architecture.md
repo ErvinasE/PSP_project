@@ -12,13 +12,13 @@ An investment firm asks, before sending an order to a broker, whether the order 
 flowchart TB
     users["Users: portfolio manager, compliance officer, auditor"]
     subgraph app["Spring Boot API (stateless)"]
-        api["api<br/>controllers, AccessGuard"]
-        auth["auth<br/>Role, Action, AccessPolicy"]
+        api["api<br/>controllers, request and response"]
+        security["security<br/>AccessGuard, AccessPolicy, Role"]
         service["service<br/>OrderCheckService"]
         config["config<br/>ComplianceEngineFactory"]
         domain["domain<br/>ComplianceEngine, rules, Money, RuleSettings"]
         persistence["persistence<br/>repositories, plain SQL"]
-        api --> auth
+        api --> security
         api --> service
         api --> persistence
         service --> config
@@ -27,7 +27,7 @@ flowchart TB
         config --> domain
         api --> domain
         persistence --> domain
-        persistence --> auth
+        persistence --> security
     end
     db[("PostgreSQL 17")]
     users -->|"HTTP + JSON, username and password"| api
@@ -39,8 +39,8 @@ A static page (`src/main/resources/static/index.html`), served by the same appli
 | Component | Responsibility | Code (`src/main/java/lt/vilniustech/psp/compliance_checker/`) |
 |---|---|---|
 | Controllers | HTTP shapes and status codes. No business rules | `api/OrderCheckController`, `api/SettingsController`, `api/MeController` |
-| Access guard | Who is calling (401) and may they do this (403), records refusals | `api/AccessGuard` |
-| Access policy | The one table of role against action | `auth/AccessPolicy` |
+| Access guard | Who is calling (401) and may they do this (403), records refusals | `security/AccessGuard` |
+| Access policy | The one table of role against action | `security/AccessPolicy` |
 | Order check service | One check from start to finish | `service/OrderCheckService` |
 | Engine factory | Builds the engine with one firm's limits | `config/ComplianceEngineFactory` |
 | Engine and rules | The compliance logic. No Spring, no SQL | `domain/` |
@@ -54,9 +54,9 @@ A static page (`src/main/resources/static/index.html`), served by the same appli
 
 | Step | What happens | Where |
 |---|---|---|
-| 1 | The body is read and validated | `api/CheckOrderRequest` |
-| 2 | The username is looked up and the password checked against its BCrypt hash: user `b-manager`, firm B, role manager | `api/AccessGuard`, `persistence/UserRepository.findByLogin` |
-| 3 | A manager may check orders | `auth/AccessPolicy.isAllowed` |
+| 1 | The body is read and validated | `api/request/CheckOrderRequest` |
+| 2 | The username is looked up and the password checked against its BCrypt hash: user `b-manager`, firm B, role manager | `security/AccessGuard`, `persistence/UserRepository.findByLogin` |
+| 3 | A manager may check orders | `security/AccessPolicy.isAllowed` |
 | 4 | Portfolio B2 is loaded with `tenant_id = 'firm-b'` | `persistence/PortfolioRepository.loadSnapshot` |
 | 5 | Pending orders and firm B's limits are loaded | `PendingOrderRepository`, `SettingsRepository.load` |
 | 6 | An engine is built with limit 900 and warning 800 basis points | `ComplianceEngineFactory.create` |
@@ -107,7 +107,7 @@ What the implementation confirmed: keeping the engine free of Spring and SQL pai
 
 - Two identical orders sent at the same instant can both be accepted: reading pending orders and saving the new one is not one atomic step.
 - A compliance officer can change the limit alone, and the change is not logged.
-- The body is validated before the key is checked, so an invalid body gets 400 even without a login.
+- The body is validated before the login is checked, so an invalid body gets 400 even without a login.
 - Pending orders never expire.
 - HTTP without TLS; demo passwords are public on purpose.
 - No limit on password guesses, and no way to change a password or add a user.
@@ -118,6 +118,6 @@ What the implementation confirmed: keeping the engine free of Spring and SQL pai
 |---|---|---|---|---|
 | I | Claude | Idea and domain explanation (design document, section 6) | See section 6 of the design document | Public sources, recalculated examples |
 | II | Claude Code | Part of the domain code, the persistence, service and HTTP layers, tests | Replaced lambdas with loops, a record with a normal class and a ternary with `if`, so that I can explain the code | Tests, Checkstyle, SpotBugs, manual mutation checks, requests with curl |
-| III | Claude Code | **All stage III code and tests** (users, roles, password login, access guard, per-firm limit, security tests) and drafts of this document, the README and the test results, at my request | Nothing rewritten at the time of writing | 80 tests, Checkstyle, SpotBugs, two deliberate security breaks that the tests caught, a run of the containers with real requests |
+| III | Claude Code | **All stage III code and tests** (users, roles, password login, access guard, per-firm limit, security tests) and drafts of this document, the README and the test results, at my request | I had the generated hash chain, override approval and rule-set versions removed, to keep a scope I can explain; a plain decision log was added back. I rejected the AI suggestion to keep API keys behind a sign-in form, because I wanted a real login | 82 tests, Checkstyle, SpotBugs, two deliberate security breaks that the tests caught, a run of the containers with real requests |
 
 The dated log is in [ai-usage-log.md](ai-usage-log.md). The system itself contains no AI.

@@ -7,7 +7,7 @@ Quality attribute: **security** (stage I, section 4.1): tenant isolation and sep
 | | Stage I goal | Stage III goal | Result |
 |---|---|---|---|
 | SEC-1 tenant isolation | All cross-firm requests rejected, no data returned; 5 portfolios, 1,000 stored decisions | All cross-firm requests rejected, no data returned; 3 portfolios, every existing endpoint | Met |
-| SEC-2 separation of duties | Forbidden rule-set, override, log and order actions rejected and recorded | Forbidden order and settings actions rejected and recorded | Met |
+| SEC-2 separation of duties | Forbidden rule-set, override, log and order actions rejected and recorded | Forbidden order, settings and decision log actions rejected and recorded | Met |
 | SEC-3 log integrity | 1,000 manipulations of the decision log all detected | Not in the goal | Not built |
 
 The decision log is plain: the application cannot change it, but there is no verification, so an edit made directly in the database is not detected. The tests run against PostgreSQL in Testcontainers (stage I said Docker Compose), so that one command creates a fresh database each time.
@@ -16,7 +16,7 @@ The decision log is plain: the application cannot change it, but there is no ver
 
 | Item | Value |
 |---|---|
-| Date | 2026-12-13 |
+| Date | 2026-12-14 |
 | Hardware | AMD Ryzen 5 2600X (6 cores), 32 GB RAM |
 | Software | Windows 10, Docker 29.9.3, Java 21 (Temurin), PostgreSQL 17 |
 | Data | 2 firms, 1 user per role in each (6 users with BCrypt-hashed passwords), 3 portfolios (P1, B1, B2) |
@@ -33,10 +33,10 @@ With Docker running:
 Only the security tests:
 
 ```
-./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"
+./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest,DecisionLogIntegrationTest"
 ```
 
-The tests are in `src/test/java/lt/vilniustech/psp/compliance_checker/security/`. Each run starts a fresh PostgreSQL.
+The tests are in `src/test/java/lt/vilniustech/psp/compliance_checker/security/`; `DecisionLogIntegrationTest` is in `api/`. Each run starts a fresh PostgreSQL.
 
 ## Success criteria
 
@@ -57,7 +57,7 @@ The tests are in `src/test/java/lt/vilniustech/psp/compliance_checker/security/`
 | Authentication `LoginSecurityTest` | Another user's password, the stored hash as a password, 3 malformed headers | 5 | 401 | 5 of 5 | Yes |
 | Coverage `EndpointCoverageTest` | Every endpoint Spring knows is in the security tests | 6 endpoints | equal lists | equal | Yes |
 
-The whole build: 80 tests, 0 failures, 0 Checkstyle violations, 0 SpotBugs warnings.
+The whole build: 82 tests, 0 failures, 0 Checkstyle violations, 0 SpotBugs warnings.
 
 ## Do the tests catch a broken system?
 
@@ -72,8 +72,8 @@ Security was broken on purpose twice and the tests were run again (on 2026-12-12
 
 | Stage I | Now | Why |
 |---|---|---|
-| SEC-1 over 5 portfolios and 1,000 stored decisions | 3 portfolios, no stored decisions | The decision log was not built |
-| SEC-2 also covers override approval and reading the log | Covers order check and settings only | Those features do not exist |
-| SEC-3: detect tampering with the decision log | Not built, not tested | The decision log and hash chain were not built |
+| SEC-1 over 5 portfolios and 1,000 stored decisions | 3 portfolios and only the few decisions the tests create | Scope |
+| SEC-2 also covers override approval and reading the log | Covers order check, settings and reading the log | Override approval and rule-sets do not exist |
+| SEC-3: detect tampering with the decision log | Not built, not tested | The log is plain: no hash chain or verification |
 
 So the stage III goal is met. Measured against the stage I goal, SEC-3 is **not** met and SEC-1 and SEC-2 cover less.

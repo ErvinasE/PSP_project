@@ -39,7 +39,7 @@ Runs the unit tests, the integration and security tests (against PostgreSQL star
 Only the security tests ([results](docs/security-test-results.md)):
 
 ```
-./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"
+./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest,DecisionLogIntegrationTest"
 ```
 
 ## API

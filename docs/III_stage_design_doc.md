@@ -26,11 +26,11 @@ Every user belongs to one firm (tenant) and has one role. A user signs in with a
 | Change the firm's limit | no | yes | no |
 | Read the decision log | no | no | yes |
 
-The table is in one class, `auth/AccessPolicy`. Anything not listed is refused (deny by default). The officer and the manager are separate, so the person placing orders cannot raise the limit that stops them.
+The table is in one class, `security/AccessPolicy`. Anything not listed is refused (deny by default). The officer and the manager are separate, so the person placing orders cannot raise the limit that stops them.
 
 ## 3. How a request is checked
 
-`api/AccessGuard` is called by every endpoint.
+`security/AccessGuard` is called by every endpoint.
 
 1. The username is looked up and the password is checked against its hash. No such user or wrong password: **401**.
 2. The role is compared with the action. Not allowed: the attempt is saved in `access_denials` and the answer is **403**.
@@ -92,7 +92,7 @@ The user, the portfolio, the pending orders and the settings are read from Postg
 | Authentication | No login or a wrong password on each endpoint; another user's password, the stored hash as a password, a malformed header | 401 |
 | Coverage | The list of endpoints Spring knows | Every one is in the security tests |
 
-Run them with `./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest"`. Results and the comparison with the stage I goal are in [security test results](security-test-results.md).
+Run them with `./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest,DecisionLogIntegrationTest"`. Results and the comparison with the stage I goal are in [security test results](security-test-results.md).
 
 ## 9. What this version does not include
 
