@@ -50,6 +50,14 @@ public class OrderCheckService {
     {
         String tenantId = user.tenantId();
 
+        // 0. Take the portfolio's lock FIRST. Orders for the same portfolio now run one at a time, so
+        //    the pending orders read in step 2 already include the ones accepted just before this one.
+        //    Orders for other portfolios do not wait. The lock is released when this transaction ends.
+        if (!portfolios.lock(tenantId, portfolioId))
+        {
+            return Optional.empty();
+        }
+
         // 1. The portfolio as it is now. No portfolio for this tenant = nothing to check.
         Optional<PortfolioSnapshot> snapshot = portfolios.loadSnapshot(tenantId, portfolioId);
         if (snapshot.isEmpty())

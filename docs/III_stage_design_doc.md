@@ -99,6 +99,6 @@ Run them with `./mvnw test "-Dtest=*SecurityTest,EndpointCoverageTest,DecisionLo
 - Tamper detection and replay of the decision log (stage I scenario SEC-3). The application cannot change records, but a change made by a database administrator would not be noticed.
 - Override approval, rule-set versions, restricted list, cash floor, batch check.
 - Row-level security: the tenant filter in the queries is the barrier between firms.
-- Two identical orders sent at the same instant can both be accepted.
+- Orders for one portfolio take turns through a row lock (`SELECT ... FOR UPDATE` on the portfolio), tested with 100 simultaneous orders (`OrderCheckConcurrencyTest`). Throughput and response time under load were not measured.
 - A change of the limit is not recorded.
 - No TLS, so the password can be read on the network. No limit on password guesses, and no way to change a password or add a user.

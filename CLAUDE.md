@@ -8,8 +8,8 @@ Stack: Java 21, Spring Boot 4.1, Maven wrapper, PostgreSQL 17, Flyway, Testconta
 Commands: `./mvnw verify` (tests + Checkstyle + SpotBugs; Docker must be running), `docker compose up --build` (whole system).
 
 ## Current scope (stage III)
-The stage I design doc stays unchanged. Built: username and password login (HTTP Basic, BCrypt), 3 roles, a per-firm issuer limit, a plain decision log, the data check, the issuer concentration rule, pending orders and a demo page.
-Not built: hash chain and replay, override approval, rule-set versions, restricted list rule, cash floor rule, batch check, row-level security, concurrency control, reasons in the response.
+The stage I design doc stays unchanged. Built: username and password login (HTTP Basic, BCrypt), 3 roles, a per-firm issuer limit, a plain decision log, a row lock per portfolio so simultaneous orders take turns, the data check, the issuer concentration rule, pending orders and a demo page.
+Not built: hash chain and replay, override approval, rule-set versions, restricted list rule, cash floor rule, batch check, row-level security, reasons in the response.
 Persistence is plain SQL through `JdbcTemplate`. No Spring Security filters: `AccessGuard` and `AccessPolicy` do the checks.
 
 ## Rules

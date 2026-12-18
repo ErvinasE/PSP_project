@@ -6,7 +6,6 @@ Coursework for "Programų sistemų projektavimas", VILNIUS TECH.
 
 | Document | Content |
 |---|---|
-| [docs/architekturos-dokumentas.md](docs/architekturos-dokumentas.md) | Stage III architecture document, following the course template (Lithuanian) |
 | [docs/III_stage_design_doc.md](docs/III_stage_design_doc.md) | What stage III adds, explained |
 | [docs/architecture.md](docs/architecture.md) | Architecture, one request end to end, changes since stage I, AI usage |
 | [docs/security-test-results.md](docs/security-test-results.md) | The quality attribute test, how to repeat it, results |
@@ -116,4 +115,4 @@ An accepted order stays pending and counts toward the next one, so sending step 
 
 ## Known limitations
 
-See [section 7 of the architecture document](docs/architecture.md#7-known-limitations). The main ones: the decision log does not detect tampering, and two orders sent at the same instant can both be accepted.
+See [section 7 of the architecture document](docs/architecture.md#7-known-limitations). The main ones: the decision log does not detect tampering. Orders sent at the same instant for one portfolio take turns, but speed under heavy load was not measured.

@@ -105,7 +105,7 @@ What the implementation confirmed: keeping the engine free of Spring and SQL pai
 
 ## 7. Known limitations
 
-- Two identical orders sent at the same instant can both be accepted: reading pending orders and saving the new one is not one atomic step.
+- Orders for one portfolio take turns through a row lock in the database. The automated test uses one application instance; two instances were tried once by hand with the same result. Only correctness was tested, not throughput under load.
 - A compliance officer can change the limit alone, and the change is not logged.
 - The body is validated before the login is checked, so an invalid body gets 400 even without a login.
 - Pending orders never expire.
@@ -118,6 +118,6 @@ What the implementation confirmed: keeping the engine free of Spring and SQL pai
 |---|---|---|---|---|
 | I | Claude | Idea and domain explanation (design document, section 6) | See section 6 of the design document | Public sources, recalculated examples |
 | II | Claude Code | Part of the domain code, the persistence, service and HTTP layers, tests | Replaced lambdas with loops, a record with a normal class and a ternary with `if`, so that I can explain the code | Tests, Checkstyle, SpotBugs, manual mutation checks, requests with curl |
-| III | Claude Code | **All stage III code and tests** (users, roles, password login, access guard, per-firm limit, security tests) and drafts of this document, the README and the test results, at my request | I had the generated hash chain, override approval and rule-set versions removed, to keep a scope I can explain; a plain decision log was added back. I rejected the AI suggestion to keep API keys behind a sign-in form, because I wanted a real login | 82 tests, Checkstyle, SpotBugs, two deliberate security breaks that the tests caught, a run of the containers with real requests |
+| III | Claude Code | **All stage III code and tests** (users, roles, password login, access guard, per-firm limit, security tests), the portfolio lock with its concurrency test (written last, on 2026-12-18) and drafts of this document, the README and the test results, at my request | I had the generated hash chain, override approval and rule-set versions removed, to keep a scope I can explain; a plain decision log was added back. I rejected the AI suggestion to keep API keys behind a sign-in form, because I wanted a real login | 83 tests, Checkstyle, SpotBugs, two deliberate security breaks that the tests caught, the concurrency test failing without the lock and passing with it, a run of the containers with real requests (also with two API instances) |
 
 The dated log is in [ai-usage-log.md](ai-usage-log.md). The system itself contains no AI.

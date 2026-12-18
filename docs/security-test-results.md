@@ -57,7 +57,7 @@ The tests are in `src/test/java/lt/vilniustech/psp/compliance_checker/security/`
 | Authentication `LoginSecurityTest` | Another user's password, the stored hash as a password, 3 malformed headers | 5 | 401 | 5 of 5 | Yes |
 | Coverage `EndpointCoverageTest` | Every endpoint Spring knows is in the security tests | 6 endpoints | equal lists | equal | Yes |
 
-The whole build: 82 tests, 0 failures, 0 Checkstyle violations, 0 SpotBugs warnings.
+The whole build: 83 tests, 0 failures, 0 Checkstyle violations, 0 SpotBugs warnings.
 
 ## Do the tests catch a broken system?
 

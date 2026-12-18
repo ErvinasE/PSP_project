@@ -24,6 +24,20 @@ public class PortfolioRepository {
         this.jdbc = jdbc;
     }
 
+    /**
+     * Locks the portfolio's row until the current transaction ends: another transaction that tries
+     * to lock the same row waits here. That is what makes two orders for one portfolio take turns.
+     * False when this tenant has no such portfolio. Must be called inside a transaction, otherwise
+     * the lock is released at once.
+     */
+    public boolean lock(String tenantId, String portfolioId)
+    {
+        List<String> rows = jdbc.queryForList(
+            "SELECT portfolio_id FROM portfolios WHERE tenant_id = ? AND portfolio_id = ? FOR UPDATE",
+            String.class, tenantId, portfolioId);
+        return !rows.isEmpty();
+    }
+
     /** Empty when this tenant has no such portfolio (also when another tenant has one with that id). */
     public Optional<PortfolioSnapshot> loadSnapshot(String tenantId, String portfolioId)
     {
